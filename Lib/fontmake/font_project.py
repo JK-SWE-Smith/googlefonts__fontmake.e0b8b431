@@ -429,8 +429,6 @@ class FontProject:
 
         vf_name_to_output_path = {}
         if len(vfs_to_build) == 1 and output_path is not None:
-            vf_name_to_output_path[vfs_to_build[0].name] = output_path
-        else:
             for vf in vfs_to_build:
                 ext = "ttf" if ttf else "otf"
                 font_name = vf.name
@@ -440,12 +438,28 @@ class FontProject:
                     font_name, ext, is_variable=True, output_dir=output_dir
                 )
                 vf_name_to_output_path[vf.name] = output_path
+        else:
+            vf_name_to_output_path[vfs_to_build[0].name] = output_path
 
         logger.info(
             "Building variable fonts " + ", ".join(vf_name_to_output_path.values())
         )
 
         if ttf:
+            fonts = ufo2ft.compileVariableCFF2s(
+                designspace,
+                featureWriters=feature_writers,
+                useProductionNames=use_production_names,
+                roundTolerance=cff_round_tolerance,
+                debugFeatureFile=debug_feature_file,
+                feaIncludeDir=fea_include_dir,
+                optimizeCFF=optimize_cff,
+                filters=filters,
+                inplace=True,
+                variableFontNames=list(vf_name_to_output_path),
+                variableFeatures=variable_features,
+            )
+        else:
             ttf_curves = CurveConversion(ttf_curves)
             fonts = ufo2ft.compileVariableTTFs(
                 designspace,
@@ -464,20 +478,6 @@ class FontProject:
                 variableFontNames=list(vf_name_to_output_path),
                 autoUseMyMetrics=auto_use_my_metrics,
                 dropImpliedOnCurves=drop_implied_oncurves,
-                variableFeatures=variable_features,
-            )
-        else:
-            fonts = ufo2ft.compileVariableCFF2s(
-                designspace,
-                featureWriters=feature_writers,
-                useProductionNames=use_production_names,
-                roundTolerance=cff_round_tolerance,
-                debugFeatureFile=debug_feature_file,
-                feaIncludeDir=fea_include_dir,
-                optimizeCFF=optimize_cff,
-                filters=filters,
-                inplace=True,
-                variableFontNames=list(vf_name_to_output_path),
                 variableFeatures=variable_features,
             )
 
