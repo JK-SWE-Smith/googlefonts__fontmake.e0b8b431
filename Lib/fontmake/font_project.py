@@ -812,7 +812,6 @@ class FontProject:
         assert len(ufo_order) == len(ot_order)
 
         for key in (KEEP_GLYPHS_NEW_KEY, KEEP_GLYPHS_OLD_KEY):
-            keep_glyphs_list = ufo.lib.get(key)
             if keep_glyphs_list is not None:
                 keep_glyphs = set(keep_glyphs_list)
                 break
@@ -841,16 +840,12 @@ class FontProject:
                     continue
 
             include.append(binary_name)
-
-        # copied from nototools.subset
-        opt = subset.Options()
         opt.name_IDs = ["*"]
         opt.name_legacy = True
         opt.name_languages = ["*"]
         opt.layout_features = ["*"]
         opt.notdef_outline = True
         opt.recalc_bounds = True
-        opt.recalc_timestamp = True
         opt.canonical_order = True
 
         opt.glyph_names = True
