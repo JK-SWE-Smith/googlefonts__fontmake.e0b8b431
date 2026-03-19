@@ -1415,17 +1415,17 @@ class FontProject:
 
     def _font_name(self, ufo):
         """Generate a postscript-style font name."""
-        family_name = (
-            ufo.info.familyName.replace(" ", "")
-            if ufo.info.familyName is not None
-            else "None"
-        )
-        style_name = (
-            ufo.info.styleName.replace(" ", "")
-            if ufo.info.styleName is not None
-            else "None"
-        )
-        return f"{family_name}-{style_name}"
+        # Check if the font already has a postscript font name set
+        if ufo.info.postScriptFontName:
+            return ufo.info.postScriptFontName
+
+        # Build from family name and style name
+        family = ufo.info.familyName or "Untitled"
+        style = ufo.info.styleName or "Regular"
+
+        # Postscript names don't have spaces, so remove them
+        # and combine family and style with a hyphen
+        return f"{family.replace(' ', '')}-{style.replace(' ', '')}"
 
     def _output_dir(
         self,
