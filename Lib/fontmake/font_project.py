@@ -765,20 +765,6 @@ class FontProject:
 
     def _save_interpolatable_fonts(self, designspace, output_dir, ttf):
         ext = "ttf" if ttf else "otf"
-        for source in designspace.sources:
-            assert isinstance(source.font, TTFont)
-            otf_path = self._output_path(
-                source,
-                ext,
-                is_instance=False,
-                interpolatable=True,
-                output_dir=output_dir,
-                suffix=source.layerName,
-            )
-            logger.info("Saving %s", otf_path)
-            source.font.save(_ensure_parent_dir(otf_path))
-            source.path = otf_path
-            source.layerName = None
         for instance in designspace.instances:
             instance.path = instance.filename = None
 
