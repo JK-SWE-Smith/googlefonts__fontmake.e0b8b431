@@ -956,10 +956,6 @@ class FontProject:
             instance_path = self._font_name(instance.font)
             instance_dir = None
 
-        # let --output-dir override the instance UFO directory
-        if output_dir is not None:
-            instance_dir = output_dir
-
         # fall back to 'instance_ufo/' if we can't find a suitable directory
         if instance_dir is None:
             instance_dir = self._output_dir("ufo", is_instance=True)
