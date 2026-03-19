@@ -198,97 +198,71 @@ class FontProject:
             raise FontmakeError("Writing UFO source failed", path) from e
 
     @timer()
-    def build_master_ufos(
-        self,
-        glyphs_path,
-        designspace_path=None,
-        master_dir=None,
-        instance_dir=None,
-        family_name=None,
-        mti_source=None,
-        write_skipexportglyphs=True,
-        generate_GDEF=True,
-        ufo_structure="package",
-        indent_json=False,
-        glyph_data=None,
-        save_ufos=True,
-    ):
+    def build_master_ufos(self, glyphs_path, designspace_path=None, master_dir=None,
+        instance_dir=None, family_name=None, mti_source=None,
+        write_skipexportglyphs=True, generate_GDEF=True, ufo_structure='package',
+        indent_json=False, glyph_data=None, save_ufos=True):
         """Build UFOs and designspace from Glyphs source."""
-        import glyphsLib
-
-        if master_dir is None:
-            master_dir = self._output_dir("ufo")
-        if instance_dir is None:
-            instance_dir = self._output_dir("ufo", is_instance=True)
-
-        if designspace_path is not None:
-            designspace_dir = os.path.dirname(designspace_path)
-        else:
-            designspace_dir = master_dir
-        # glyphsLib.to_designspace expects instance_dir to be relative to the
-        # designspace's own directory
-        try:
-            instance_dir = os.path.relpath(instance_dir, designspace_dir)
-        except ValueError as e:
-            raise FontmakeError(
-                "Can't make instance_dir path relative to designspace. "
-                "If on Windows, please make sure that --instance-dir, "
-                "--master-dir and --designspace-path are on the same mount drive "
-                "(e.g. C: or D:)",
-                glyphs_path,
-            ) from e
-
-        try:
-            font = glyphsLib.load(glyphs_path)
-        except Exception as e:
-            raise FontmakeError("Loading Glyphs file failed", glyphs_path) from e
-
-        designspace = glyphsLib.to_designspace(
+        from glyphsLib import load, to_ufos
+    
+        # Load the Glyphs file
+        font = load(glyphs_path)
+    
+        # Convert to UFOs and designspace
+        ufos, designspace = to_ufos(
             font,
             family_name=family_name,
-            instance_dir=instance_dir,
-            write_skipexportglyphs=write_skipexportglyphs,
-            ufo_module=ufoLib2,
             generate_GDEF=generate_GDEF,
-            store_editor_state=False,
-            minimal=True,
             glyph_data=glyph_data,
+            write_skipexportglyphs=write_skipexportglyphs,
         )
-
-        masters = {}
-        # multiple sources can have the same font/filename (but different layer),
-        # we want to save a font only once
-        for source in designspace.sources:
-            ufo_path = self._fix_ufo_path(
-                os.path.join(master_dir, source.filename), ufo_structure
-            )
-            source.path = ufo_path
-            # relative 'filename' would be auto-updated upon writing the designspace
-            # but we may not always write one out, thus we keep it up-to-date
-            source.filename = os.path.relpath(ufo_path, designspace_dir)
-            if ufo_path in masters:
-                assert source.font is masters[ufo_path]
-                continue
-            masters[ufo_path] = source.font
-
-        if mti_source:
+    
+        # Add MTI features if provided
+        if mti_source is not None:
+            # Create a dictionary of UFO paths to UFO objects
+            masters = {}
+            for source in designspace.sources:
+                if source.path is not None:
+                    masters[source.path] = source.font
             self.add_mti_features_to_master_ufos(mti_source, masters)
-
-        save_ds = designspace_path is not None or save_ufos
-        if designspace_path is None:
-            designspace_path = os.path.join(master_dir, designspace.filename)
-
-        if save_ds:
-            logger.info("Saving %s", designspace_path)
-            designspace.write(_ensure_parent_dir(designspace_path))
-        else:
-            designspace.path = designspace_path
-
+    
+        # Save UFOs if requested
         if save_ufos:
-            for ufo_path, ufo in masters.items():
-                logger.info("Saving %s", ufo_path)
-                self.save_ufo_as(ufo, ufo_path, ufo_structure, indent_json)
-
+            # Determine the master directory
+            if master_dir is None:
+                master_dir = "master_ufo"
+        
+            # Ensure the master directory exists
+            os.makedirs(master_dir, exist_ok=True)
+        
+            # Update the paths in the designspace and save the UFOs
+            for source in designspace.sources:
+                ufo = source.font
+            
+                # Get the original path or generate one
+                if source.path is None:
+                    # Generate a path based on the UFO's style name
+                    style_name = ufo.info.styleName or "Regular"
+                    family = ufo.info.familyName or family_name or "Unknown"
+                    filename = f"{family}-{style_name}".replace(" ", "")
+                    path = os.path.join(master_dir, filename)
+                else:
+                    # Use the basename of the existing path
+                    path = os.path.join(master_dir, os.path.basename(source.path))
+            
+                # Fix the path extension
+                path = self._fix_ufo_path(path, ufo_structure)
+            
+                # Update the source path
+                source.path = path
+            
+                # Save the UFO
+                self.save_ufo_as(ufo, path, ufo_structure, indent_json)
+    
+        # Save designspace if path is provided
+        if designspace_path is not None:
+            designspace.write(designspace_path)
+    
         return designspace
 
     @timer()
