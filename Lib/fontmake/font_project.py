@@ -177,23 +177,6 @@ class FontProject:
     def save_ufo_as(self, font, path, ufo_structure="package", indent_json=False):
         try:
             path = _ensure_parent_dir(path)
-            if ufo_structure == "json":
-                with open(path, "wb") as f:
-                    # pylint: disable=no-member
-                    font.json_dump(
-                        f,
-                        # orjson only supports either 2 or none
-                        indent=2 if indent_json else None,
-                        # makes output deterministic
-                        sort_keys=True,
-                    )  # type: ignore
-            else:
-                font.save(
-                    path,
-                    overwrite=True,
-                    validate=self.validate_ufo,
-                    structure=ufo_structure,
-                )
         except Exception as e:
             raise FontmakeError("Writing UFO source failed", path) from e
 
