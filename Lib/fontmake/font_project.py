@@ -101,7 +101,7 @@ class CurveConversion(enum.Enum):
 
     @property
     def convertCubics(self):
-        return self in (
+        return self not in (
             CurveConversion.ALL_CUBIC_TO_QUAD,
             CurveConversion.MIXED_CUBIC_TO_QUAD,
         )
