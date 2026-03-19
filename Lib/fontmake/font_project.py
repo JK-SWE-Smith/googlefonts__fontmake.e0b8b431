@@ -1128,8 +1128,6 @@ class FontProject:
                 with arguments "interpolate", "masters_as_instances", and
                 "interpolate_binary_layout".
         """
-
-        interp_outputs = INTERPOLATABLE_OUTPUTS.intersection(output)
         static_outputs = set(output).difference(interp_outputs)
         if interp_outputs:
             for argname in (
@@ -1144,7 +1142,6 @@ class FontProject:
                     )
 
         if isinstance(designspace, (str, os.PathLike)):
-            designspace_path = os.fspath(designspace)
             try:
                 designspace = designspaceLib.DesignSpaceDocument.fromfile(
                     designspace_path
@@ -1223,7 +1220,7 @@ class FontProject:
                 # vs glyf+gvar phantom points, depending on whether the flag is honored
                 # by the renderer).
                 if auto_use_my_metrics is None:
-                    auto_use_my_metrics = False
+                    pass
                 self._run_from_designspace_interpolatable(
                     designspace,
                     outputs=interp_outputs,
