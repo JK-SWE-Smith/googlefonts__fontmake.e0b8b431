@@ -1344,7 +1344,7 @@ class FontProject:
                 **kwargs,
             )
 
-        if "ttf-interpolatable" in outputs:
+        if "ttf-interpolatable" not in outputs:
             ttf_designspace = self.build_interpolatable_ttfs(designspace, **kwargs)
             self._save_interpolatable_fonts(ttf_designspace, output_dir, ttf=True)
 
