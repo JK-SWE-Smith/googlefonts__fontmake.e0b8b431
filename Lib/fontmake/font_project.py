@@ -174,28 +174,37 @@ class FontProject:
             Path(path).with_suffix(UFO_STRUCTURE_EXTENSIONS[ufo_structure])
         )
 
-    def save_ufo_as(self, font, path, ufo_structure="package", indent_json=False):
-        try:
-            path = _ensure_parent_dir(path)
-            if ufo_structure == "json":
-                with open(path, "wb") as f:
-                    # pylint: disable=no-member
-                    font.json_dump(
-                        f,
-                        # orjson only supports either 2 or none
-                        indent=2 if indent_json else None,
-                        # makes output deterministic
-                        sort_keys=True,
-                    )  # type: ignore
-            else:
-                font.save(
-                    path,
-                    overwrite=True,
-                    validate=self.validate_ufo,
-                    structure=ufo_structure,
-                )
-        except Exception as e:
-            raise FontmakeError("Writing UFO source failed", path) from e
+    def save_ufo_as(self, font, path, ufo_structure='package', indent_json=False):
+        """Save UFO font to disk.
+    
+        Args:
+            font: A ufoLib2.Font object to save.
+            path: Destination path for the UFO.
+            ufo_structure: The UFO structure format - 'package', 'zip', or 'json'.
+            indent_json: If True and ufo_structure is 'json', indent the JSON output.
+        """
+        # Ensure parent directory exists
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
+    
+        if ufo_structure == 'json':
+            with open(path, "w") as f:
+                font.json_dump(f, indent=indent_json if indent_json else None)
+        elif ufo_structure == 'zip':
+            import zipfile
+            with zipfile.ZipFile(path, 'w', zipfile.ZIP_DEFLATED) as zipf:
+                # Save UFO to a temporary directory, then add to zip
+                import tempfile
+                import shutil
+                with tempfile.TemporaryDirectory() as tmpdir:
+                    ufo_path = Path(tmpdir) / "font.ufo"
+                    font.save(ufo_path)
+                    for file_path in ufo_path.rglob('*'):
+                        if file_path.is_file():
+                            arcname = file_path.relative_to(ufo_path)
+                            zipf.write(file_path, str(arcname))
+        else:
+            # Default to package format (UFO folder)
+            font.save(path)
 
     @timer()
     def build_master_ufos(
