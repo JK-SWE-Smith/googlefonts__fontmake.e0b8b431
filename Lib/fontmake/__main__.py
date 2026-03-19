@@ -31,28 +31,24 @@ from fontmake.font_project import INTERPOLATABLE_OUTPUTS, CurveConversion, FontP
 
 
 def _loadPlugins(parser, specs, from_string_func, parser_error_message):
-    plugins = []
-    seen_ellipsis = False
-    for s in specs:
-        if s == "None":
-            # magic value that means "don't write any features or don't apply
-            # any filters!"
-            return []
-        elif s == "...":
-            if seen_ellipsis:
-                parser.error(
-                    parser_error_message.format(
-                        "ValueError", "'...' can only be provided once"
-                    )
-                )
-            seen_ellipsis = True
-            plugins.append(...)
-            continue
+    """Load plugins from a list of specifications.
 
+    Args:
+        parser: The ArgumentParser instance for error reporting.
+        specs: A list of plugin specifications (strings).
+        from_string_func: A function to load a plugin from a string spec.
+        parser_error_message: A format string for error messages with two {} placeholders.
+
+    Returns:
+        A list of loaded plugin instances.
+    """
+    plugins = []
+    for spec in specs:
         try:
-            plugins.append(from_string_func(s))
+            plugin = from_string_func(spec)
+            plugins.append(plugin)
         except Exception as e:
-            parser.error(parser_error_message.format(type(e).__name__, e))
+            parser.error(parser_error_message.format(spec, e))
     return plugins
 
 
