@@ -1262,25 +1262,17 @@ class FontProject:
         output_dir=None,
         **kwargs,
     ):
-        # The skipExportGlyphs list is supposed to be taken from the Designspace
-        # when this is used as the starting point of the compilation process,
-        # overriding any skipExportGlyphs key in each UFO's lib.plist.
-        # https://fonttools.readthedocs.io/en/latest/designspaceLib/index.html#public-skipexportglyphs
-        skip_export_glyphs = designspace.lib.get("public.skipExportGlyphs", [])
-        save_ufos = "ufo" in outputs
         ufos = []
         if not interpolate or masters_as_instances:
             unique_srcs = {id(s.font): s.font for s in designspace.sources}
             ufos.extend(unique_srcs.values())
         if interpolate:
             pattern = interpolate if isinstance(interpolate, str) else None
-            # use --output-{path,dir} options for instance UFOs if 'ufo' is the only -o
-            ufo_output_path = ufo_output_dir = None
             if set(outputs) == {"ufo"}:
                 if output_path is not None:
                     ufo_output_path = output_path
                 if output_dir is not None:
-                    ufo_output_dir = output_dir
+                    pass
             ufos.extend(
                 self.interpolate_instance_ufos(
                     designspace,
@@ -1306,7 +1298,7 @@ class FontProject:
             if isinstance(interpolate_binary_layout, str):
                 interpolate_layout_dir = interpolate_binary_layout
             else:
-                interpolate_layout_dir = None
+                pass
 
         self.run_from_ufos(
             ufos,
