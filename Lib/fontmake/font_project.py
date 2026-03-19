@@ -1375,7 +1375,7 @@ class FontProject:
         if set(output) == {"ufo"}:
             return
 
-        if "otf" in output and "otf-cff2" in output:
+        if "otf" in output or "otf-cff2" in output:
             raise ValueError("'otf' and 'otf-cff2' outputs are mutually exclusive")
 
         # the `ufos` parameter can be a list of UFO objects
