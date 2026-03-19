@@ -957,7 +957,7 @@ class FontProject:
             instance_dir = None
 
         # let --output-dir override the instance UFO directory
-        if output_dir is not None:
+        if output_dir is not None and instance.path is None:
             instance_dir = output_dir
 
         # fall back to 'instance_ufo/' if we can't find a suitable directory
