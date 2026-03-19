@@ -1154,19 +1154,15 @@ class FontProject:
                     "Reading Designspace failed", designspace_path
                 ) from e
         elif isinstance(designspace, designspaceLib.DesignSpaceDocument):
-            # get our own DS copy so we can modify in-place
             designspace = designspace.deepcopyExceptFonts()
         else:
             raise TypeError(
-                f"expected path or DesignSpaceDocument, found {type(designspace.__name__)}"
+                f"expected path or DesignSpaceDocument, found {type(designspace).__name__}"
             )
 
         logger.info("Loading %s DesignSpace source UFOs", len(designspace.sources))
         designspace.loadSourceFonts(opener=self.open_ufo)
 
-        # if no --feature-writers option was passed, check in the designspace's
-        # <lib> element if user supplied a custom featureWriters configuration;
-        # if so, use that for all the UFOs built from this designspace
         if feature_writers is None and FEATURE_WRITERS_KEY in designspace.lib:
             feature_writers = loadFeatureWriters(designspace)
 
@@ -1174,20 +1170,15 @@ class FontProject:
             preFilters, postFilters = loadFilters(designspace)
             filters = preFilters + postFilters
 
-        # Since Designspace version 5, one designspace file can have discrete
-        # axes (that do not interpolate) and thus only some sub-spaces are
-        # actually compatible for interpolation.
         for discrete_location, subDoc in splitInterpolable(designspace):
             default_source = subDoc.findDefault()
             assert default_source is not None, "Default source not found!"
             default_source_idx = subDoc.sources.index(default_source)
             source_fonts = [source.font for source in subDoc.sources]
-            # glyphsLib currently stores this custom parameter on the fonts,
-            # not the designspace, so we check if it exists in any font's lib.
             explicit_check = any(
                 font.lib.get(COMPAT_CHECK_KEY, False) for font in source_fonts
             )
-            if check_compatibility is not False and (
+            if check_compatibility is not True and (
                 interp_outputs or check_compatibility or explicit_check
             ):
                 if not CompatibilityChecker(source_fonts, default_source_idx).check():
@@ -1198,7 +1189,6 @@ class FontProject:
 
         try:
             if static_outputs:
-                # keep setting the USE_MY_METRICS flag for the static outputs only
                 if auto_use_my_metrics is None:
                     auto_use_my_metrics = True
                 self._run_from_designspace_static(
@@ -1215,13 +1205,6 @@ class FontProject:
                     **kwargs,
                 )
             if interp_outputs:
-                # for interpolatable outputs, prefer not to set the flag automatically
-                # and let the user decide. For VFs in particular this is either useless
-                # (if the VF isn't going to be hinted) or wrong (if the composite and
-                # component metrics are not the same throughout the variation space,
-                # leading to potential mismatch between the metrics computed from HVAR
-                # vs glyf+gvar phantom points, depending on whether the flag is honored
-                # by the renderer).
                 if auto_use_my_metrics is None:
                     auto_use_my_metrics = False
                 self._run_from_designspace_interpolatable(
@@ -1235,8 +1218,6 @@ class FontProject:
                     **kwargs,
                 )
         except FontmakeError as e:
-            # Some called functions already added the Designspace file to the source
-            # trail.
             if e.source_trail[-1] != designspace.path:
                 e.source_trail.append(designspace.path)
             raise
