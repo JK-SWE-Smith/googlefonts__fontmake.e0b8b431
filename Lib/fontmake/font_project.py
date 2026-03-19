@@ -620,8 +620,6 @@ class FontProject:
         if output_path is not None and len(ufos) > 1:
             raise ValueError("output_path requires a single input")
 
-        ttf_curves = CurveConversion(ttf_curves)
-
         if subroutinize is not None:
             import warnings
 
@@ -631,7 +629,7 @@ class FontProject:
                 stacklevel=2,
             )
             if subroutinize:
-                optimize_cff = CFFOptimization.SUBROUTINIZE
+                pass
             else:
                 # for b/w compatibility, we still run the charstring specializer
                 # even when --no-subroutinize is used. Use the new --optimize-cff
@@ -643,7 +641,6 @@ class FontProject:
         if interpolate_layout_from is not None:
             if interpolate_layout_dir is None:
                 interpolate_layout_dir = self._output_dir(ext, is_instance=False)
-            finder = partial(_varLib_finder, directory=interpolate_layout_dir, ext=ext)
             # no need to generate automatic features in ufo2ft, since here we
             # are interpolating precompiled GPOS table with fontTools.varLib.
             # An empty 'featureWriters' list tells ufo2ft to not generate any
@@ -687,9 +684,6 @@ class FontProject:
                 and INSTANCE_LOCATION_KEY in ufo.tempLib
             ):
                 loc = ufo.tempLib[INSTANCE_LOCATION_KEY]
-                gpos_src = interpolate_layout(
-                    interpolate_layout_from, loc, finder, mapped=True
-                )
                 font["GPOS"] = gpos_src["GPOS"]
                 gsub_src = TTFont(finder(self._closest_location(master_locations, loc)))
                 if "GDEF" in gsub_src:
