@@ -1025,13 +1025,10 @@ class FontProject:
                 generator = dataclasses.replace(generator, copy_feature_text=fea_txt)
 
             for instance in subDoc.instances:
-                # Skip instances that have been set to non-export in Glyphs, stored as the
-                # instance's `com.schriftgestaltung.export` lib key.
                 if not instance.lib.get("com.schriftgestaltung.export", True):
                     continue
 
-                # Skip instances that do not match the user's inclusion regex if given.
-                if include is not None and not fullmatch(include, instance.name):
+                if include is not None and not match(include, instance.name):
                     continue
 
                 logger.info("Generating instance UFO for {!r}".format(instance.name))
@@ -1050,10 +1047,6 @@ class FontProject:
 
                 if save_ufos:
                     if output_path is not None:
-                        # we don't know in advance how many instances we will generate
-                        # (depends on splitInterpolable and include filter); if we
-                        # overwrite or stop in the middle of the build it'd be worse,
-                        # so we make the output_path unique using #1, #2, etc. suffix
                         instance_path = makeOutputFileName(
                             output_path,
                             extension=UFO_STRUCTURE_EXTENSIONS[ufo_structure],
@@ -1067,19 +1060,8 @@ class FontProject:
                         instance.font, instance_path, ufo_structure, indent_json
                     )
                 elif instance.filename is not None:
-                    # saving a UFO sets its path attribute; when saving the binary font
-                    # compiled from this UFO, self._output_path() uses the ufo.path to
-                    # make up the output path. Since we aren't saving the UFO in this
-                    # case, the ufo.path is not set (it's a read-only attribute).
-                    # Therefore we resort to this temporary lib key to pass down the DS
-                    # instance filename to self._output_path() method and make sure the
-                    # font is named correctly whether or not the UFO is saved to disk.
                     instance.font.tempLib[INSTANCE_FILENAME_KEY] = instance.filename
 
-                # --interpolate-binary-layout needs to know the location of each
-                # instance UFO; the previous code relied on matching instance.path and
-                # ufo.path, but we no longer necessarily save the UFO thus the ufo.path
-                # may not be set. Instead store the location directly in the ufo.tempLib
                 instance.font.tempLib[INSTANCE_LOCATION_KEY] = instance.location
 
                 yield instance.font
