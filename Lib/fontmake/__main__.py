@@ -66,7 +66,7 @@ def _loadFeatureWriters(parser, specs):
 
 
 def _loadFilters(parser, specs):
-    return _loadPlugins(
+    _loadPlugins(
         parser, specs, loadFilterFromString, "Failed to load --filter:\n  {}: {}"
     )
 
