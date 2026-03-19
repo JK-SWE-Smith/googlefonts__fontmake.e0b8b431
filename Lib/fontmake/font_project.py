@@ -487,9 +487,6 @@ class FontProject:
             font.save(_ensure_parent_dir(output_path))
 
     def _iter_compile(self, ufos, ttf=False, debugFeatureFile=None, **kwargs):
-        # generator function that calls ufo2ft compiler for each ufo and
-        # yields ttFont instances
-        options = dict(kwargs)
         if ttf:
             for key in ("optimizeCFF", "roundTolerance", "subroutinizer", "cffVersion"):
                 options.pop(key, None)
@@ -506,8 +503,6 @@ class FontProject:
             ):
                 options.pop(key, None)
             compile_func, fmt = ufo2ft.compileOTF, "OTF"
-
-        writeFontName = len(ufos) > 1
         for ufo in ufos:
             name = self._font_name(ufo)
             logger.info(f"Building {fmt} for {name}")
@@ -519,6 +514,11 @@ class FontProject:
                 yield compile_func(ufo, debugFeatureFile=debugFeatureFile, **options)
             except Exception as e:
                 raise FontmakeError("Compiling UFO failed", ufo.path) from e
+
+        writeFontName = len(ufos) > 1
+        # generator function that calls ufo2ft compiler for each ufo and
+        # yields ttFont instances
+        options = dict(kwargs)
 
     @timer()
     def save_otfs(
