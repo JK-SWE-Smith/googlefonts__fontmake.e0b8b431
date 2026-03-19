@@ -1245,82 +1245,130 @@ class FontProject:
                 "Generating fonts from Designspace failed", designspace.path
             ) from e
 
-    def _run_from_designspace_static(
-        self,
-        designspace,
-        outputs,
-        interpolate=False,
-        masters_as_instances=False,
-        interpolate_binary_layout=False,
-        round_instances=False,
-        feature_writers=None,
-        expand_features_to_instances=False,
-        fea_include_dir=None,
-        ufo_structure="package",
-        indent_json=False,
-        output_path=None,
-        output_dir=None,
-        **kwargs,
-    ):
-        # The skipExportGlyphs list is supposed to be taken from the Designspace
-        # when this is used as the starting point of the compilation process,
-        # overriding any skipExportGlyphs key in each UFO's lib.plist.
-        # https://fonttools.readthedocs.io/en/latest/designspaceLib/index.html#public-skipexportglyphs
-        skip_export_glyphs = designspace.lib.get("public.skipExportGlyphs", [])
-        save_ufos = "ufo" in outputs
-        ufos = []
-        if not interpolate or masters_as_instances:
-            unique_srcs = {id(s.font): s.font for s in designspace.sources}
-            ufos.extend(unique_srcs.values())
+    def _run_from_designspace_static(self, designspace, outputs, interpolate=
+        False, masters_as_instances=False, interpolate_binary_layout=False,
+        round_instances=False, feature_writers=None,
+        expand_features_to_instances=False, fea_include_dir=None, ufo_structure
+        ='package', indent_json=False, output_path=None, output_dir=None, **kwargs
+        ):
+        """Run toolchain from a DesignSpace document to produce static fonts.
+
+        Args:
+            designspace: DesignSpaceDocument object.
+            outputs: Set of output formats (e.g., 'ttf', 'otf', 'ufo').
+            interpolate: If True output all instance fonts, otherwise just masters.
+                If the value is a string, only build instance(s) that match given name.
+            masters_as_instances: If True, output master fonts as instances.
+            interpolate_binary_layout: Interpolate layout tables from compiled master
+                binaries.
+            round_instances: apply integer rounding when interpolating static
+                instance UFOs.
+            feature_writers: list of ufo2ft-compatible feature writer classes.
+            expand_features_to_instances: Expand features to instance UFOs.
+            fea_include_dir: Directory for feature file includes.
+            ufo_structure: UFO structure format ('package', 'zip', 'json').
+            indent_json: Whether to indent JSON output.
+            output_path: Output font file path.
+            output_dir: Output directory.
+            **kwargs: Additional arguments passed to save_otfs.
+        """
+        # Determine if we need to output UFOs
+        output_ufos = "ufo" in outputs
+
+        # Determine if we need to output binary fonts
+        output_ttf = "ttf" in outputs
+        output_otf = "otf" in outputs
+
+        # If masters_as_instances, treat masters as instances for output purposes
+        if masters_as_instances:
+            # Use the default source as the instance
+            default_source = designspace.findDefault()
+            if default_source is not None:
+                # Create an instance from the default source
+                from fontTools.designspaceLib import InstanceDescriptor
+                instance = InstanceDescriptor(
+                    location=default_source.location,
+                    name=default_source.font.info.styleName or "Regular",
+                    familyName=default_source.font.info.familyName,
+                )
+                instance.font = default_source.font
+                designspace.instances.append(instance)
+
+        # Handle interpolation of instances
         if interpolate:
-            pattern = interpolate if isinstance(interpolate, str) else None
-            # use --output-{path,dir} options for instance UFOs if 'ufo' is the only -o
-            ufo_output_path = ufo_output_dir = None
-            if set(outputs) == {"ufo"}:
-                if output_path is not None:
-                    ufo_output_path = output_path
+            # interpolate can be True, False, or a regex string
+            include = None
+            if isinstance(interpolate, str):
+                include = interpolate
+
+            # Get instance UFOs via interpolation
+            instance_ufos = list(self.interpolate_instance_ufos(
+                designspace,
+                include=include,
+                round_instances=round_instances,
+                expand_features_to_instances=expand_features_to_instances,
+                fea_include_dir=fea_include_dir,
+                ufo_structure=ufo_structure,
+                indent_json=indent_json,
+                save_ufos=output_ufos,
+                output_path=output_path,
+                output_dir=output_dir,
+            ))
+
+            if output_ufos and not instance_ufos:
+                # No instances were generated (可能是由于include过滤)
+                # Still need to handle the case where we want masters as instances
+                pass
+
+            ufos_to_compile = instance_ufos
+        else:
+            # Not interpolating - use master UFOs
+            ufos_to_compile = [source.font for source in designspace.sources]
+
+        # Handle binary font output
+        if output_ttf or output_otf:
+            # Set up interpolate_layout if requested
+            interpolate_layout_from = None
+            interpolate_layout_dir = None
+            if interpolate_binary_layout:
+                interpolate_layout_from = designspace
                 if output_dir is not None:
-                    ufo_output_dir = output_dir
-            ufos.extend(
-                self.interpolate_instance_ufos(
-                    designspace,
-                    include=pattern,
-                    round_instances=round_instances,
-                    expand_features_to_instances=expand_features_to_instances,
+                    interpolate_layout_dir = output_dir
+                else:
+                    ext = "ttf" if output_ttf else "otf"
+                    interpolate_layout_dir = self._output_dir(ext, is_instance=False)
+
+            # Compile TTF if requested
+            if output_ttf:
+                self.save_otfs(
+                    ufos_to_compile,
+                    ttf=True,
+                    interpolate_layout_from=interpolate_layout_from,
+                    interpolate_layout_dir=interpolate_layout_dir,
+                    output_path=output_path,
+                    output_dir=output_dir,
+                    feature_writers=feature_writers,
                     fea_include_dir=fea_include_dir,
                     ufo_structure=ufo_structure,
                     indent_json=indent_json,
-                    save_ufos=save_ufos,
-                    output_path=ufo_output_path,
-                    output_dir=ufo_output_dir,
+                    **kwargs,
                 )
-            )
 
-        if interpolate_binary_layout is False:
-            interpolate_layout_from = interpolate_layout_dir = None
-        else:
-            interpolate_layout_from = designspace
-            # Unload UFO fonts, we will reload them as binary
-            for s in interpolate_layout_from.sources:
-                s.font = None
-            if isinstance(interpolate_binary_layout, str):
-                interpolate_layout_dir = interpolate_binary_layout
-            else:
-                interpolate_layout_dir = None
-
-        self.run_from_ufos(
-            ufos,
-            output=outputs,
-            is_instance=(interpolate or masters_as_instances),
-            interpolate_layout_from=interpolate_layout_from,
-            interpolate_layout_dir=interpolate_layout_dir,
-            feature_writers=feature_writers,
-            fea_include_dir=fea_include_dir,
-            output_path=output_path,
-            output_dir=output_dir,
-            skip_export_glyphs=skip_export_glyphs,
-            **kwargs,
-        )
+            # Compile OTF if requested
+            if output_otf:
+                self.save_otfs(
+                    ufos_to_compile,
+                    ttf=False,
+                    interpolate_layout_from=interpolate_layout_from,
+                    interpolate_layout_dir=interpolate_layout_dir,
+                    output_path=output_path,
+                    output_dir=output_dir,
+                    feature_writers=feature_writers,
+                    fea_include_dir=fea_include_dir,
+                    ufo_structure=ufo_structure,
+                    indent_json=indent_json,
+                    **kwargs,
+                )
 
     def _run_from_designspace_interpolatable(
         self,
