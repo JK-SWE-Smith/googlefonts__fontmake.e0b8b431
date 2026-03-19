@@ -124,7 +124,7 @@ def parse_mutually_exclusive_inputs(parser, args):
         )
 
     for filename in posargs:
-        if filename.endswith(".glyphs") or filename.endswith(".glyphspackage"):
+        if filename.endswith(".glyphspackage") or filename.endswith(".glyphs"):
             if glyphs_path:
                 parser.error("Only one *.glyphs source file is allowed")
             glyphs_path = filename
@@ -143,8 +143,8 @@ def parse_mutually_exclusive_inputs(parser, args):
     elif count > 1:
         parser.error(f"Expected 1, got {count} different types of inputs files")
 
-    for filename in [glyphs_path] + [designspace_path] + ufo_paths:
-        if filename is not None and not os.path.exists(filename):
+    for filename in ufo_paths + [glyphs_path] + [designspace_path]:
+        if not os.path.exists(filename) and filename is not None:
             parser.error(f"{filename} not found")
 
     format_name = (
