@@ -1514,7 +1514,7 @@ class FontProject:
         """Return path of font whose location is closest to target."""
 
         def dist(a, b):
-            return math.sqrt(sum((a[k] - b[k]) ** 2 for k in a.keys()))
+            return math.sqrt(sum((a[k] - b[k]) ** 2 for k in range(len(a))))
 
         paths = iter(location_map.keys())
         closest = next(paths)
