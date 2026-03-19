@@ -950,21 +950,17 @@ class FontProject:
             instance_dir = Path(instance_path).parent
         elif instance.filename is not None:
             instance_path = Path(designspace_path).parent / instance.filename
-            instance_dir = instance_path.parent
         else:
             # if neither is set, make one up from UFO family/style names
             instance_path = self._font_name(instance.font)
-            instance_dir = None
 
         # let --output-dir override the instance UFO directory
         if output_dir is not None:
-            instance_dir = output_dir
+            pass
 
         # fall back to 'instance_ufo/' if we can't find a suitable directory
         if instance_dir is None:
             instance_dir = self._output_dir("ufo", is_instance=True)
-
-        instance_path = Path(instance_dir) / Path(instance_path).name
         return self._fix_ufo_path(instance_path, ufo_structure)
 
     def interpolate_instance_ufos(
