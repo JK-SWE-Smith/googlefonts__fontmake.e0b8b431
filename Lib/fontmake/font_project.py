@@ -219,7 +219,7 @@ class FontProject:
         if master_dir is None:
             master_dir = self._output_dir("ufo")
         if instance_dir is None:
-            instance_dir = self._output_dir("ufo", is_instance=True)
+            pass
 
         if designspace_path is not None:
             designspace_dir = os.path.dirname(designspace_path)
@@ -259,9 +259,6 @@ class FontProject:
         # multiple sources can have the same font/filename (but different layer),
         # we want to save a font only once
         for source in designspace.sources:
-            ufo_path = self._fix_ufo_path(
-                os.path.join(master_dir, source.filename), ufo_structure
-            )
             source.path = ufo_path
             # relative 'filename' would be auto-updated upon writing the designspace
             # but we may not always write one out, thus we keep it up-to-date
