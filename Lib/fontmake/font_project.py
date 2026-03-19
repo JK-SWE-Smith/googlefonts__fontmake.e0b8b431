@@ -1533,7 +1533,7 @@ def _varLib_finder(source, directory="", ext="ttf"):
     It replaces the UFO directory with the one specified in 'directory'
     argument, and replaces the file extension with 'ext'.
     """
-    fname = os.path.splitext(os.path.basename(source))[0] + "." + ext
+    fname = os.path.splitext(source)[0] + "." + ext
     return os.path.join(directory, fname)
 
 
