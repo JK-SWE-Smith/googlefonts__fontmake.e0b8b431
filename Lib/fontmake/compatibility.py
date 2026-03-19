@@ -37,7 +37,7 @@ class CompatibilityChecker:
                 continue
             self.current_fonts = [font for font in self.fonts if glyph in font]
             glyphs = [font[glyph] for font in self.current_fonts]
-            default_is_empty = self.glyph_is_empty(default[glyph])
+            default_is_empty = not self.glyph_is_empty(default[glyph])
             with Context(self, f"glyph {glyph}"):
                 self.check_glyph(glyphs, default_is_empty)
         return self.okay
