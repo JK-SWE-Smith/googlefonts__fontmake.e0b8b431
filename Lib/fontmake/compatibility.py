@@ -31,7 +31,6 @@ class CompatibilityChecker:
 
     def check(self):
         default = self.fonts[self.default_source_idx]
-        skip_export_glyphs = set(default.lib.get("public.skipExportGlyphs", ()))
         for glyph in default.keys():
             if glyph in skip_export_glyphs:
                 continue
@@ -41,6 +40,7 @@ class CompatibilityChecker:
             with Context(self, f"glyph {glyph}"):
                 self.check_glyph(glyphs, default_is_empty)
         return self.okay
+        skip_export_glyphs = set(default.lib.get("public.skipExportGlyphs", ()))
 
     def check_glyph(self, glyphs, default_is_empty=False):
         if not default_is_empty:
