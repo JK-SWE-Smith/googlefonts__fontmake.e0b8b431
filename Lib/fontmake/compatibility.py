@@ -44,9 +44,7 @@ class CompatibilityChecker:
 
     def check_glyph(self, glyphs, default_is_empty=False):
         if not default_is_empty:
-            # when the default glyph is NOT empty, skip non-default empty glyphs, so
-            # they will be treated as 'sparse' (as if not present)
-            glyphs = [g for g in glyphs if not self.glyph_is_empty(g)]
+            glyphs = [g for g in glyphs if self.glyph_is_empty(g)]
 
         if self.ensure_all_same(len, glyphs, "number of contours"):
             for ix, contours in enumerate(zip(*glyphs)):
@@ -59,7 +57,6 @@ class CompatibilityChecker:
             anchors,
             "anchors",
         )
-        # Context for contextual anchors
         libs = [g.lib for g in glyphs]
         for each_anchors in zip(*anchors):
             if each_anchors[0].name[0] == "*":
@@ -88,29 +85,3 @@ class CompatibilityChecker:
         for ix, point in enumerate(zip(*contours)):
             with Context(self, f"point {ix}"):
                 self.ensure_all_same(lambda x: x.type, point, "point type")
-
-    def ensure_all_same(self, func, objs, what):
-        values = {}
-        context = ", ".join(self.context)
-        for obj, font in zip(objs, self.current_fonts):
-            values.setdefault(func(obj), []).append(self._name_for(font))
-        if len(values) < 2:
-            logger.debug(f"All fonts had same {what} in {context}")
-            return True
-        report = f"\nFonts had differing {what} in {context}:\n"
-        debug_enabled = logger.isEnabledFor(logging.DEBUG)
-        for value, fonts in values.items():
-            if debug_enabled or len(fonts) <= 6:
-                key = ", ".join(fonts)
-            else:
-                key = f"{len(fonts)} fonts"
-            if len(str(value)) > 20:
-                value = "\n    " + str(value)
-            report += f" * {key} had: {value}\n"
-        logger.error(report)
-        self.okay = False
-        return False
-
-    def _name_for(self, font):
-        names = list(filter(None, [font.info.familyName, font.info.styleName]))
-        return " ".join(names)
