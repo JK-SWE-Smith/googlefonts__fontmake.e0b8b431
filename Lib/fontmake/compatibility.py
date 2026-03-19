@@ -83,11 +83,15 @@ class CompatibilityChecker:
                     self.ensure_all_same(lambda c: c.baseGlyph, component, "base glyph")
 
     def check_contours(self, contours):
-        if not self.ensure_all_same(len, contours, "number of points"):
-            return
-        for ix, point in enumerate(zip(*contours)):
-            with Context(self, f"point {ix}"):
-                self.ensure_all_same(lambda x: x.type, point, "point type")
+        """Check that contours are compatible across all fonts."""
+        # Check that all contours have the same number of points
+        self.ensure_all_same(len, contours, "number of points")
+    
+        # Check that all contours have the same closed state
+        self.ensure_all_same(lambda c: c.isClosed, contours, "closed")
+    
+        # Check that all contours have the same direction
+        self.ensure_all_same(lambda c: c.direction, contours, "direction")
 
     def ensure_all_same(self, func, objs, what):
         values = {}
