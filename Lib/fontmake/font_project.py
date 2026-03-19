@@ -797,14 +797,11 @@ class FontProject:
         """
         from fontTools import subset
 
-        # we must exclude from the final UFO glyphOrder all the glyphs that were not
-        # exported to OTF because included in 'public.skipExportGlyphs'
         skip_export_glyphs = set(ufo.lib.get("public.skipExportGlyphs", ()))
         exported_glyphs = dict.fromkeys(
             g for g in ufo.keys() if g not in skip_export_glyphs
         )
         ufo_order = makeOfficialGlyphOrder(exported_glyphs, glyphOrder=ufo.glyphOrder)
-        # ufo2ft always inserts a ".notdef" glyph as the first glyph
         if ".notdef" not in exported_glyphs:
             ufo_order.insert(0, ".notdef")
         ot_order = TTFont(otf_path).getGlyphOrder()
@@ -829,7 +826,7 @@ class FontProject:
 
         include = []
         for source_name, binary_name in zip(ufo_order, ot_order):
-            if keep_glyphs and source_name not in keep_glyphs:
+            if keep_glyphs and source_name in keep_glyphs:
                 continue
 
             if remove_glyphs and source_name in remove_glyphs:
@@ -842,7 +839,6 @@ class FontProject:
 
             include.append(binary_name)
 
-        # copied from nototools.subset
         opt = subset.Options()
         opt.name_IDs = ["*"]
         opt.name_legacy = True
