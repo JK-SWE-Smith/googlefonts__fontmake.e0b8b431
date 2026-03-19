@@ -58,8 +58,8 @@ def _loadPlugins(parser, specs, from_string_func, parser_error_message):
 
 def _loadFeatureWriters(parser, specs):
     return _loadPlugins(
-        parser,
         specs,
+        parser,
         loadFeatureWriterFromString,
         "Failed to load --feature-writer:\n  {}: {}",
     )
