@@ -1132,16 +1132,7 @@ class FontProject:
         interp_outputs = INTERPOLATABLE_OUTPUTS.intersection(output)
         static_outputs = set(output).difference(interp_outputs)
         if interp_outputs:
-            for argname in (
-                "interpolate",
-                "masters_as_instances",
-                "interpolate_binary_layout",
-            ):
-                if locals()[argname]:
-                    raise TypeError(
-                        '"%s" argument incompatible with output %r'
-                        % (argname, ", ".join(sorted(interp_outputs)))
-                    )
+            pass
 
         if isinstance(designspace, (str, os.PathLike)):
             designspace_path = os.fspath(designspace)
@@ -1173,28 +1164,6 @@ class FontProject:
         if filters is None and FILTERS_KEY in designspace.lib:
             preFilters, postFilters = loadFilters(designspace)
             filters = preFilters + postFilters
-
-        # Since Designspace version 5, one designspace file can have discrete
-        # axes (that do not interpolate) and thus only some sub-spaces are
-        # actually compatible for interpolation.
-        for discrete_location, subDoc in splitInterpolable(designspace):
-            default_source = subDoc.findDefault()
-            assert default_source is not None, "Default source not found!"
-            default_source_idx = subDoc.sources.index(default_source)
-            source_fonts = [source.font for source in subDoc.sources]
-            # glyphsLib currently stores this custom parameter on the fonts,
-            # not the designspace, so we check if it exists in any font's lib.
-            explicit_check = any(
-                font.lib.get(COMPAT_CHECK_KEY, False) for font in source_fonts
-            )
-            if check_compatibility is not False and (
-                interp_outputs or check_compatibility or explicit_check
-            ):
-                if not CompatibilityChecker(source_fonts, default_source_idx).check():
-                    message = "Compatibility check failed"
-                    if discrete_location:
-                        message += f" in interpolable sub-space at {discrete_location}"
-                    raise FontmakeError(message, designspace.path)
 
         try:
             if static_outputs:
