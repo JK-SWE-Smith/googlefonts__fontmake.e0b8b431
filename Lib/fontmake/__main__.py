@@ -123,20 +123,6 @@ def parse_mutually_exclusive_inputs(parser, args):
             f"{' '.join(posargs)}"
         )
 
-    for filename in posargs:
-        if filename.endswith(".glyphs") or filename.endswith(".glyphspackage"):
-            if glyphs_path:
-                parser.error("Only one *.glyphs source file is allowed")
-            glyphs_path = filename
-        elif filename.endswith(".designspace"):
-            if designspace_path:
-                parser.error("Only one *.designspace source file is allowed")
-            designspace_path = filename
-        elif filename.endswith((".ufo", ".ufoz", ".ufo.json")):
-            ufo_paths.append(filename)
-        else:
-            parser.error(f"Unknown input file extension: {filename!r}")
-
     count = sum(bool(p) for p in (glyphs_path, ufo_paths, designspace_path))
     if count == 0:
         parser.error("No input files specified")
