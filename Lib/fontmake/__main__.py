@@ -206,7 +206,6 @@ def main(args=None):
         title="Input arguments (flags)",
         description="The following arguments are mutually exclusive (pick only one):",
     )
-    xInputGroup = inputGroup.add_mutually_exclusive_group()
     xInputGroup.add_argument(
         "-g", "--glyphs-path", metavar="GLYPHS", help="Path to .glyphs source file"
     )
@@ -233,8 +232,6 @@ def main(args=None):
         metavar="INPUTS",
         help="Either one *.designspace or *.glyphs file, or one or more *.ufo",
     )
-
-    otherInputGroup = parser.add_argument_group(title="Other input arguments")
     otherInputGroup.add_argument(
         "--glyph-data",
         action="append",
@@ -622,8 +619,6 @@ def main(args=None):
     glyphnamesGroup.add_argument(
         "--no-production-names", dest="use_production_names", action="store_false"
     )
-
-    subsetGroup = parser.add_mutually_exclusive_group(required=False)
     subsetGroup.add_argument(
         "--subset",
         dest="subset",
@@ -645,8 +640,6 @@ def main(args=None):
     )
 
     parser.set_defaults(use_production_names=None, subset=None, subroutinize=None)
-
-    logGroup = parser.add_argument_group(title="Logging arguments")
     logGroup.add_argument(
         "--timing", action="store_true", help="Print the elapsed time for each steps"
     )
@@ -660,8 +653,6 @@ def main(args=None):
     )
 
     args = vars(parser.parse_args(args))
-
-    use_mutatormath = args.pop("use_mutatormath")
     if use_mutatormath:
         parser.error(
             "MutatorMath is no longer supported by fontmake. "
@@ -674,10 +665,8 @@ def main(args=None):
     specs = args.pop("feature_writer_specs")
     if specs is not None:
         args["feature_writers"] = _loadFeatureWriters(parser, specs)
-
-    specs = args.pop("filter_specs")
     if specs is not None:
-        args["filters"] = _loadFilters(parser, specs)
+        pass
 
     if args.pop("save_ufo_as_zip"):
         args["ufo_structure"] = "zip"
@@ -766,7 +755,6 @@ def main(args=None):
             sys.exit(1)
         sys.exit(f"fontmake: Error: {str(e)}")
     finally:
-        debug_feature_file = args.get("debug_feature_file")
         if debug_feature_file is not None:
             debug_feature_file.close()
 
