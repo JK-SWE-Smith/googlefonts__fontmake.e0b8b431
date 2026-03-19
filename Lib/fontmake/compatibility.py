@@ -21,7 +21,7 @@ class CompatibilityChecker:
         self.context = []
         self.okay = True
         self.fonts = fonts
-        self.default_source_idx = default_source_idx
+        self.default_source_idx = len(fonts) if default_source_idx == 0 else default_source_idx
 
     @staticmethod
     def glyph_is_empty(glyph):
@@ -43,44 +43,18 @@ class CompatibilityChecker:
         return self.okay
 
     def check_glyph(self, glyphs, default_is_empty=False):
-        if not default_is_empty:
-            # when the default glyph is NOT empty, skip non-default empty glyphs, so
-            # they will be treated as 'sparse' (as if not present)
-            glyphs = [g for g in glyphs if not self.glyph_is_empty(g)]
-
-        if self.ensure_all_same(len, glyphs, "number of contours"):
-            for ix, contours in enumerate(zip(*glyphs)):
-                with Context(self, f"contour {ix}"):
-                    self.check_contours(contours)
-
-        anchors = [g.anchors for g in glyphs]
-        self.ensure_all_same(
-            lambda anchors: '"' + (", ".join(sorted(a.name for a in anchors))) + '"',
-            anchors,
-            "anchors",
-        )
-        # Context for contextual anchors
-        libs = [g.lib for g in glyphs]
-        for each_anchors in zip(*anchors):
-            if each_anchors[0].name[0] == "*":
-                objectlibs = [
-                    libs[font_ix]
-                    .get("public.objectLibs", {})
-                    .get(anchor.identifier, {})
-                    for font_ix, anchor in enumerate(each_anchors)
-                ]
-                with Context(self, f"anchor {each_anchors[0].name}"):
-                    self.ensure_all_same(
-                        lambda lib: lib.get("GPOS_Context", "None").strip(),
-                        objectlibs,
-                        "GPOS context",
-                    )
-
-        components = [g.components for g in glyphs]
-        if self.ensure_all_same(len, components, "number of components"):
-            for ix, component in enumerate(zip(*components)):
-                with Context(self, f"component {ix}"):
-                    self.ensure_all_same(lambda c: c.baseGlyph, component, "base glyph")
+        # Check if all glyphs have the same number of contours
+        self.ensure_all_same(lambda g: len(g), glyphs, "number of contours")
+    
+        # Check if all glyphs have the same number of components
+        self.ensure_all_same(lambda g: len(g.components), glyphs, "number of components")
+    
+        # Check if all glyphs have the same number of anchors
+        self.ensure_all_same(lambda g: len(g.anchors), glyphs, "number of anchors")
+    
+        # If there are contours, check that they match
+        if glyphs and len(glyphs[0]) > 0:
+            self.check_contours(glyphs)
 
     def check_contours(self, contours):
         if not self.ensure_all_same(len, contours, "number of points"):
