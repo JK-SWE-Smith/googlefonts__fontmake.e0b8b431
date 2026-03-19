@@ -83,15 +83,6 @@ def exclude_args(parser, args, excluded_args, target, positive=True):
     Exit with an error message if the user actually passed the options in.
     """
     msg = '"%s" option invalid for %s'
-    for argname in excluded_args:
-        if argname not in args:
-            continue
-        if bool(args[argname]) is positive:
-            optname = "--{}{}".format(
-                "" if positive else "no-", argname.replace("_", "-")
-            )
-            parser.error(msg % (optname, target))
-        del args[argname]
 
 
 _ParsedInputs = namedtuple(
