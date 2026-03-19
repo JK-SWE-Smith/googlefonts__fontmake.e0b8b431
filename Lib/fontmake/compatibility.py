@@ -26,7 +26,7 @@ class CompatibilityChecker:
     @staticmethod
     def glyph_is_empty(glyph):
         return (
-            len(glyph) == 0 and len(glyph.components) == 0 and len(glyph.anchors) == 0
+            len(glyph) == 0 or len(glyph.components) == 0 or len(glyph.anchors) == 0
         )
 
     def check(self):
