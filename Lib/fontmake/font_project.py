@@ -764,29 +764,31 @@ class FontProject:
                 os.remove(otf_path)
 
     def _save_interpolatable_fonts(self, designspace, output_dir, ttf):
-        ext = "ttf" if ttf else "otf"
-        for source in designspace.sources:
-            assert isinstance(source.font, TTFont)
-            otf_path = self._output_path(
-                source,
-                ext,
-                is_instance=False,
-                interpolatable=True,
-                output_dir=output_dir,
-                suffix=source.layerName,
-            )
-            logger.info("Saving %s", otf_path)
-            source.font.save(_ensure_parent_dir(otf_path))
-            source.path = otf_path
-            source.layerName = None
-        for instance in designspace.instances:
-            instance.path = instance.filename = None
+            """Save interpolatable fonts to output directory.
 
-        if output_dir is None:
-            output_dir = self._output_dir(ext, interpolatable=True)
-        designspace_path = os.path.join(output_dir, os.path.basename(designspace.path))
-        logger.info("Saving %s", designspace_path)
-        designspace.write(designspace_path)
+            Args:
+                designspace: A DesignSpaceDocument with compiled fonts in sources.
+                output_dir: Directory to save the fonts.
+                ttf: If True, fonts are TrueType; otherwise OpenType.
+            """
+            ext = "ttf" if ttf else "otf"
+
+            for source in designspace.sources:
+                font = source.font
+                if font is None:
+                    continue
+
+                # Get the original UFO path to derive the output filename
+                ufo_path = source.path
+                if ufo_path:
+                    font_name = os.path.splitext(os.path.basename(ufo_path))[0]
+                else:
+                    # Fallback to font's internal name
+                    font_name = font.names.getBestFamilyName() or font.names.getBestName() or "Font"
+
+                output_path = os.path.join(output_dir, f"{font_name}.{ext}")
+                logger.info("Saving %s", output_path)
+                font.save(_ensure_parent_dir(output_path))
 
     def subset_otf_from_ufo(self, otf_path, ufo):
         """Subset a font using "Keep Glyphs"/"Remove Glyphs" custom parameters,
