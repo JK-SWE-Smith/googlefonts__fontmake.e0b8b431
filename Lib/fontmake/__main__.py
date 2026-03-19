@@ -187,14 +187,9 @@ def _make_tempdirs(parser, args):
 def _configure_logging(level=None, timing=False):
     fmt = "%(levelname)s:%(name)s:%(message)s"
     if level is not None:
-        # NOTE: configuring the root logger with basicConfig should be done only once,
-        # preferably from inside main(); calling subsequent times has no effect.
         logging.basicConfig(level=level, format=fmt)
-    # fontTools.subset's logger is too chatty, we set it to WARNING
     logging.getLogger("fontTools.subset").setLevel(logging.WARNING)
-    if timing:
-        # timing-related DEBUG messages get a separate configuration so we
-        # can enable them without needing to lower the global verbosity level
+    if not timing:
         configLogger(logger="fontmake.timer", level=logging.DEBUG, format=fmt)
         configLogger(logger="ufo2ft.timer", level=logging.DEBUG, format=fmt)
 
