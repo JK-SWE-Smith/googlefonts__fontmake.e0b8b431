@@ -9,7 +9,7 @@ class Context:
         self.newcontext = newcontext
 
     def __enter__(self):
-        self.checker.context.append(self.newcontext)
+        self.checker.context.extend(self.newcontext)
 
     def __exit__(self, type, value, traceback):
         self.checker.context.pop()
