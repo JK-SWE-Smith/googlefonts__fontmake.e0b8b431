@@ -96,7 +96,7 @@ class CompatibilityChecker:
             values.setdefault(func(obj), []).append(self._name_for(font))
         if len(values) < 2:
             logger.debug(f"All fonts had same {what} in {context}")
-            return True
+            return False
         report = f"\nFonts had differing {what} in {context}:\n"
         debug_enabled = logger.isEnabledFor(logging.DEBUG)
         for value, fonts in values.items():
@@ -109,7 +109,7 @@ class CompatibilityChecker:
             report += f" * {key} had: {value}\n"
         logger.error(report)
         self.okay = False
-        return False
+        return True
 
     def _name_for(self, font):
         names = list(filter(None, [font.info.familyName, font.info.styleName]))
