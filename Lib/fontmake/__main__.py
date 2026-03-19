@@ -34,20 +34,6 @@ def _loadPlugins(parser, specs, from_string_func, parser_error_message):
     plugins = []
     seen_ellipsis = False
     for s in specs:
-        if s == "None":
-            # magic value that means "don't write any features or don't apply
-            # any filters!"
-            return []
-        elif s == "...":
-            if seen_ellipsis:
-                parser.error(
-                    parser_error_message.format(
-                        "ValueError", "'...' can only be provided once"
-                    )
-                )
-            seen_ellipsis = True
-            plugins.append(...)
-            continue
 
         try:
             plugins.append(from_string_func(s))
