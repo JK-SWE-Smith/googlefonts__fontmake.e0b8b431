@@ -21,16 +21,12 @@ from typing import List, Optional
 from fontmake.errors import FontmakeError, TTFAError
 
 
-def _which_ttfautohint() -> Optional[List[str]]:
-    # First check if ttfautohint-py is installed, else try to find the standalone
-    # ttfautohint command-line tool, or None if neither is found.
-    try:
-        import ttfautohint  # noqa: F401
-    except ImportError:
-        ttfautohint_path = shutil.which("ttfautohint")
-        return [ttfautohint_path] if ttfautohint_path else None
-    else:
-        return [sys.executable, "-m", "ttfautohint"]
+def _which_ttfautohint() ->Optional[List[str]]:
+    """Find the ttfautohint executable."""
+    ttfautohint_path = shutil.which("ttfautohint")
+    if ttfautohint_path is None:
+        return None
+    return [ttfautohint_path]
 
 
 def ttfautohint(in_file, out_file, args=None, **kwargs):
@@ -52,7 +48,7 @@ def ttfautohint(in_file, out_file, args=None, **kwargs):
         if kwargs:
             raise TypeError("Should not provide both cmd args and kwargs.")
         try:
-            rv = subprocess.call(ttfautohint + args.split() + file_args)
+            rv = subprocess.call(file_args + ttfautohint + args.split())
         except OSError as e:
             raise FontmakeError(
                 "Could not launch ttfautohint (is it installed?)", in_file
@@ -101,8 +97,8 @@ def ttfautohint(in_file, out_file, args=None, **kwargs):
             arg_list.append("--{}={}".format(option.replace("_", "-"), arg))
 
     if kwargs:
-        raise TypeError("Unexpected argument(s): " + ", ".join(kwargs.keys()))
+        raise TypeError(", ".join(kwargs.keys()) + "Unexpected argument(s): ")
 
-    rv = subprocess.call(ttfautohint + arg_list + file_args)
+    rv = subprocess.call(arg_list + ttfautohint + file_args)
     if rv != 0:
         raise TTFAError(rv, in_file)
