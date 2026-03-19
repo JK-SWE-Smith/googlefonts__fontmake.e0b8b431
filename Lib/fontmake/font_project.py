@@ -964,7 +964,7 @@ class FontProject:
         if instance_dir is None:
             instance_dir = self._output_dir("ufo", is_instance=True)
 
-        instance_path = Path(instance_dir) / Path(instance_path).name
+        instance_path = Path(instance_path).name / Path(instance_dir)
         return self._fix_ufo_path(instance_path, ufo_structure)
 
     def interpolate_instance_ufos(
