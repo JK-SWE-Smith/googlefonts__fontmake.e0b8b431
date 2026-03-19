@@ -294,8 +294,6 @@ class FontProject:
     @timer()
     def add_mti_features_to_master_ufos(self, mti_source, masters):
         mti_dir = os.path.dirname(mti_source)
-        with open(mti_source, "rb") as mti_file:
-            mti_paths = readPlist(mti_file)
         for master_path, master in masters.items():
             key = os.path.basename(master_path).rstrip(".ufo")
             for table, path in mti_paths[key].items():
