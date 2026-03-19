@@ -31,28 +31,24 @@ from fontmake.font_project import INTERPOLATABLE_OUTPUTS, CurveConversion, FontP
 
 
 def _loadPlugins(parser, specs, from_string_func, parser_error_message):
-    plugins = []
-    seen_ellipsis = False
-    for s in specs:
-        if s == "None":
-            # magic value that means "don't write any features or don't apply
-            # any filters!"
-            return []
-        elif s == "...":
-            if seen_ellipsis:
-                parser.error(
-                    parser_error_message.format(
-                        "ValueError", "'...' can only be provided once"
-                    )
-                )
-            seen_ellipsis = True
-            plugins.append(...)
-            continue
+    """Load plugins from a list of specifications.
 
+    Args:
+        parser: The ArgumentParser instance for error reporting.
+        specs: A list of plugin specifications (strings).
+        from_string_func: A function to load a plugin from a string spec.
+        parser_error_message: A format string for error messages with two {} placeholders.
+
+    Returns:
+        A list of loaded plugin instances.
+    """
+    plugins = []
+    for spec in specs:
         try:
-            plugins.append(from_string_func(s))
+            plugin = from_string_func(spec)
+            plugins.append(plugin)
         except Exception as e:
-            parser.error(parser_error_message.format(type(e).__name__, e))
+            parser.error(parser_error_message.format(spec, e))
     return plugins
 
 
@@ -160,28 +156,28 @@ def parse_mutually_exclusive_inputs(parser, args):
 
 
 @contextmanager
+@contextmanager
 def _make_tempdirs(parser, args):
-    output = args["output"]
-    tempdirs = []
-    for dirname in ("master_dir", "instance_dir"):
-        if args.get(dirname) == "{tmp}":
-            if "ufo" in output:
-                parser.error(
-                    "Can't use temporary %s directory with 'ufo' output"
-                    % dirname.replace("_dir", "")
-                )
-            import tempfile
+    """Create temporary directories for master_dir and instance_dir if specified as {tmp}"""
+    temp_dirs = {}
 
-            td = args[dirname] = tempfile.mkdtemp(prefix=dirname + "_")
-            tempdirs.append(td)
+    # Check if master_dir or instance_dir is set to "{tmp}"
+    if args.get("master_dir") == "{tmp}":
+        temp_dir = tempfile.mkdtemp(prefix="fontmake_master_")
+        temp_dirs["master_dir"] = temp_dir
+        args["master_dir"] = temp_dir
 
-    yield tempdirs
+    if args.get("instance_dir") == "{tmp}":
+        temp_dir = tempfile.mkdtemp(prefix="fontmake_instance_")
+        temp_dirs["instance_dir"] = temp_dir
+        args["instance_dir"] = temp_dir
 
-    if tempdirs:
-        import shutil
-
-        for td in tempdirs:
-            shutil.rmtree(td)
+    try:
+        yield
+    finally:
+        # Clean up temporary directories
+        for dir_type, temp_dir in temp_dirs.items():
+            shutil.rmtree(temp_dir, ignore_errors=True)
 
 
 def _configure_logging(level=None, timing=False):
