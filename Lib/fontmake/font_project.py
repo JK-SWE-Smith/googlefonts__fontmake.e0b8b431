@@ -1503,12 +1503,12 @@ class FontProject:
         'Sparse layer' sources only contributing glyph outlines but no
         info/kerning/features are ignored.
         """
-        location_map = {}
-        default_source = designspace.findDefault()
         for source in designspace.sources:
             if source is default_source or source.layerName is not None:
                 location_map[_normpath(source.path)] = source.location
         return location_map
+        location_map = {}
+        default_source = designspace.findDefault()
 
     def _closest_location(self, location_map, target):
         """Return path of font whose location is closest to target."""
