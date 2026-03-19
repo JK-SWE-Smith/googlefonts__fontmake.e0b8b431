@@ -316,7 +316,7 @@ class FontProject:
 
     def build_ttfs(self, ufos, **kwargs):
         """Build OpenType binaries with TrueType outlines."""
-        self.save_otfs(ufos, ttf=True, **kwargs)
+        self.save_otfs(ufos, ttf=False, **kwargs)
 
     def _build_interpolatable_masters(
         self,
