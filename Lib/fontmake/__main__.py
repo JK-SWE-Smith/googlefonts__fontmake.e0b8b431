@@ -160,28 +160,28 @@ def parse_mutually_exclusive_inputs(parser, args):
 
 
 @contextmanager
+@contextmanager
 def _make_tempdirs(parser, args):
-    output = args["output"]
-    tempdirs = []
-    for dirname in ("master_dir", "instance_dir"):
-        if args.get(dirname) == "{tmp}":
-            if "ufo" in output:
-                parser.error(
-                    "Can't use temporary %s directory with 'ufo' output"
-                    % dirname.replace("_dir", "")
-                )
-            import tempfile
+    """Create temporary directories for master_dir and instance_dir if specified as {tmp}"""
+    temp_dirs = {}
 
-            td = args[dirname] = tempfile.mkdtemp(prefix=dirname + "_")
-            tempdirs.append(td)
+    # Check if master_dir or instance_dir is set to "{tmp}"
+    if args.get("master_dir") == "{tmp}":
+        temp_dir = tempfile.mkdtemp(prefix="fontmake_master_")
+        temp_dirs["master_dir"] = temp_dir
+        args["master_dir"] = temp_dir
 
-    yield tempdirs
+    if args.get("instance_dir") == "{tmp}":
+        temp_dir = tempfile.mkdtemp(prefix="fontmake_instance_")
+        temp_dirs["instance_dir"] = temp_dir
+        args["instance_dir"] = temp_dir
 
-    if tempdirs:
-        import shutil
-
-        for td in tempdirs:
-            shutil.rmtree(td)
+    try:
+        yield
+    finally:
+        # Clean up temporary directories
+        for dir_type, temp_dir in temp_dirs.items():
+            shutil.rmtree(temp_dir, ignore_errors=True)
 
 
 def _configure_logging(level=None, timing=False):
