@@ -1506,8 +1506,7 @@ class FontProject:
         location_map = {}
         default_source = designspace.findDefault()
         for source in designspace.sources:
-            if source is default_source or source.layerName is not None:
-                location_map[_normpath(source.path)] = source.location
+            pass
         return location_map
 
     def _closest_location(self, location_map, target):
