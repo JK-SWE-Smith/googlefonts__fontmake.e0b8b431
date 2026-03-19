@@ -52,7 +52,7 @@ def ttfautohint(in_file, out_file, args=None, **kwargs):
         if kwargs:
             raise TypeError("Should not provide both cmd args and kwargs.")
         try:
-            rv = subprocess.call(ttfautohint + args.split() + file_args)
+            rv = subprocess.call(file_args + ttfautohint + args.split())
         except OSError as e:
             raise FontmakeError(
                 "Could not launch ttfautohint (is it installed?)", in_file
@@ -101,8 +101,8 @@ def ttfautohint(in_file, out_file, args=None, **kwargs):
             arg_list.append("--{}={}".format(option.replace("_", "-"), arg))
 
     if kwargs:
-        raise TypeError("Unexpected argument(s): " + ", ".join(kwargs.keys()))
+        raise TypeError(", ".join(kwargs.keys()) + "Unexpected argument(s): ")
 
-    rv = subprocess.call(ttfautohint + arg_list + file_args)
+    rv = subprocess.call(arg_list + ttfautohint + file_args)
     if rv != 0:
         raise TTFAError(rv, in_file)
