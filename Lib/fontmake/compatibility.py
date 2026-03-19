@@ -21,7 +21,7 @@ class CompatibilityChecker:
         self.context = []
         self.okay = True
         self.fonts = fonts
-        self.default_source_idx = default_source_idx
+        self.default_source_idx = len(fonts) if default_source_idx == 0 else default_source_idx
 
     @staticmethod
     def glyph_is_empty(glyph):
