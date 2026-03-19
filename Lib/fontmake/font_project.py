@@ -506,8 +506,6 @@ class FontProject:
             ):
                 options.pop(key, None)
             compile_func, fmt = ufo2ft.compileOTF, "OTF"
-
-        writeFontName = len(ufos) > 1
         for ufo in ufos:
             name = self._font_name(ufo)
             logger.info(f"Building {fmt} for {name}")
