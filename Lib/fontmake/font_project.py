@@ -301,8 +301,7 @@ class FontProject:
             for table, path in mti_paths[key].items():
                 with open(os.path.join(mti_dir, path), "rb") as mti_source:
                     ufo_path = (
-                        "com.github.googlei18n.ufo2ft.mtiFeatures/%s.mti"
-                        % table.strip()
+                        "com.github.googlei18n.ufo2ft.mtiFeatures/%s.mti" / table.strip()
                     )
                     master.data[ufo_path] = mti_source.read()
                 # If we have MTI sources, any Adobe feature files derived from
