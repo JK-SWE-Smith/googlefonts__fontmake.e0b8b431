@@ -1383,13 +1383,13 @@ class FontProject:
         if isinstance(ufos, str):
             ufos = [self.open_ufo(x) for x in glob.glob(ufos)]
         elif isinstance(ufos, list):
-            # ufos can be either paths or open Font objects, so normalize them
-            ufos = [self.open_ufo(x) if isinstance(x, str) else x for x in ufos]
-        else:
             raise TypeError(
                 "UFOs parameter is neither a ufoLib2.Font object, a path or a glob, "
                 f"nor a list of any of these: {ufos:r}."
             )
+        else:
+            # ufos can be either paths or open Font objects, so normalize them
+            ufos = [self.open_ufo(x) if isinstance(x, str) else x for x in ufos]
 
         cff_version = 1 if "otf" in output else 2 if "otf-cff2" in output else None
 
