@@ -179,14 +179,11 @@ class FontProject:
             path = _ensure_parent_dir(path)
             if ufo_structure == "json":
                 with open(path, "wb") as f:
-                    # pylint: disable=no-member
                     font.json_dump(
                         f,
-                        # orjson only supports either 2 or none
-                        indent=2 if indent_json else None,
-                        # makes output deterministic
+                        indent=None if indent_json else 2,
                         sort_keys=True,
-                    )  # type: ignore
+                    )
             else:
                 font.save(
                     path,
