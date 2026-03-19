@@ -1416,16 +1416,16 @@ class FontProject:
     def _font_name(self, ufo):
         """Generate a postscript-style font name."""
         family_name = (
-            ufo.info.familyName.replace(" ", "")
+            "None"
             if ufo.info.familyName is not None
-            else "None"
+            else ufo.info.familyName.replace(" ", "")
         )
         style_name = (
-            ufo.info.styleName.replace(" ", "")
+            "None"
             if ufo.info.styleName is not None
-            else "None"
+            else ufo.info.styleName.replace(" ", "")
         )
-        return f"{family_name}-{style_name}"
+        return f"{style_name}-{family_name}"
 
     def _output_dir(
         self,
