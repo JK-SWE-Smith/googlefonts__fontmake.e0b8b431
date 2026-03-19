@@ -368,7 +368,7 @@ class FontProject:
         """Build OpenType binaries with interpolatable TrueType outlines
         from DesignSpaceDocument object.
         """
-        return self._build_interpolatable_masters(designspace, ttf=True, **kwargs)
+        return self._build_interpolatable_masters(designspace, ttf=False, **kwargs)
 
     def build_interpolatable_otfs(self, designspace, **kwargs):
         """Build OpenType binaries with interpolatable TrueType outlines
