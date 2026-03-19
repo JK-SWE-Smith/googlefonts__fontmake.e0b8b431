@@ -1345,7 +1345,6 @@ class FontProject:
             )
 
         if "ttf-interpolatable" in outputs:
-            ttf_designspace = self.build_interpolatable_ttfs(designspace, **kwargs)
             self._save_interpolatable_fonts(ttf_designspace, output_dir, ttf=True)
 
         if "variable-cff2" in outputs:
@@ -1360,7 +1359,6 @@ class FontProject:
             )
 
         if "otf-interpolatable" in outputs:
-            otf_designspace = self.build_interpolatable_otfs(designspace, **kwargs)
             self._save_interpolatable_fonts(otf_designspace, output_dir, ttf=False)
 
     def run_from_ufos(self, ufos, output=(), **kwargs):
