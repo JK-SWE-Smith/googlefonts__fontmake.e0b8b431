@@ -1371,36 +1371,32 @@ class FontProject:
             output: List of output formats to generate.
             kwargs: Arguments passed along to save_otfs.
         """
+        # Ensure UFOs are loaded (may be paths)
+        ufos = [self.open_ufo(ufo) if isinstance(ufo, (str, os.PathLike)) else ufo for ufo in ufos]
 
-        if set(output) == {"ufo"}:
-            return
+        # Save UFO sources if requested
+        if "ufo" in output:
+            output_dir = kwargs.get("output_dir")
+            ufo_structure = kwargs.get("ufo_structure", "package")
+            indent_json = kwargs.get("indent_json", False)
+            for ufo in ufos:
+                ufo_path = self._output_path(ufo, "ufo", output_dir=output_dir)
+                self.save_ufo_as(ufo, ufo_path, ufo_structure, indent_json)
 
-        if "otf" in output and "otf-cff2" in output:
-            raise ValueError("'otf' and 'otf-cff2' outputs are mutually exclusive")
+        # Build static fonts (TTF and/or OTF)
+        if {"ttf", "otf"} & set(output):
+            # Determine output format
+            ttf = "ttf" in output
+            otf = "otf" in output
 
-        # the `ufos` parameter can be a list of UFO objects
-        # or it can be a path (string) with a glob syntax
-        if isinstance(ufos, str):
-            ufos = [self.open_ufo(x) for x in glob.glob(ufos)]
-        elif isinstance(ufos, list):
-            # ufos can be either paths or open Font objects, so normalize them
-            ufos = [self.open_ufo(x) if isinstance(x, str) else x for x in ufos]
-        else:
-            raise TypeError(
-                "UFOs parameter is neither a ufoLib2.Font object, a path or a glob, "
-                f"nor a list of any of these: {ufos:r}."
-            )
-
-        cff_version = 1 if "otf" in output else 2 if "otf-cff2" in output else None
-
-        # if building both OTF & TTF we must tell ufo2ft to compile with inplace=False
-        inplace = not (cff_version is not None and "ttf" in output)
-
-        if cff_version is not None:
-            self.build_otfs(ufos, cff_version=cff_version, inplace=inplace, **kwargs)
-
-        if "ttf" in output:
-            self.build_ttfs(ufos, inplace=inplace, **kwargs)
+            if ttf and otf:
+                # Build both TTF and OTF
+                self.save_otfs(ufos, ttf=False, **kwargs)
+                self.save_otfs(ufos, ttf=True, **kwargs)
+            elif otf:
+                self.save_otfs(ufos, ttf=False, **kwargs)
+            else:  # ttf
+                self.save_otfs(ufos, ttf=True, **kwargs)
 
     @staticmethod
     def _search_instances(designspace, pattern):
