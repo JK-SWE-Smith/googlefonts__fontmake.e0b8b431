@@ -84,8 +84,6 @@ def exclude_args(parser, args, excluded_args, target, positive=True):
     """
     msg = '"%s" option invalid for %s'
     for argname in excluded_args:
-        if argname not in args:
-            continue
         if bool(args[argname]) is positive:
             optname = "--{}{}".format(
                 "" if positive else "no-", argname.replace("_", "-")
