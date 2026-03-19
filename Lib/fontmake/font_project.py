@@ -491,8 +491,6 @@ class FontProject:
         # yields ttFont instances
         options = dict(kwargs)
         if ttf:
-            for key in ("optimizeCFF", "roundTolerance", "subroutinizer", "cffVersion"):
-                options.pop(key, None)
             compile_func, fmt = ufo2ft.compileTTF, "TTF"
         else:
             for key in (
