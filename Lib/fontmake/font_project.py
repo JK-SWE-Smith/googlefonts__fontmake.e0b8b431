@@ -293,22 +293,45 @@ class FontProject:
 
     @timer()
     def add_mti_features_to_master_ufos(self, mti_source, masters):
-        mti_dir = os.path.dirname(mti_source)
-        with open(mti_source, "rb") as mti_file:
-            mti_paths = readPlist(mti_file)
-        for master_path, master in masters.items():
-            key = os.path.basename(master_path).rstrip(".ufo")
-            for table, path in mti_paths[key].items():
-                with open(os.path.join(mti_dir, path), "rb") as mti_source:
-                    ufo_path = (
-                        "com.github.googlei18n.ufo2ft.mtiFeatures/%s.mti"
-                        % table.strip()
-                    )
-                    master.data[ufo_path] = mti_source.read()
-                # If we have MTI sources, any Adobe feature files derived from
-                # the Glyphs file should be ignored. We clear it here because
-                # it only contains junk information anyway.
-                master.features.text = ""
+        """Add MTI feature files to master UFOs.
+
+        Args:
+            mti_source: Path to property list file containing a dictionary
+                mapping UFO masters to dictionaries mapping layout table
+                tags to MTI source paths which should be compiled into
+                those tables.
+            masters: Dictionary mapping UFO paths to UFO Font objects.
+        """
+        # Read the MTI source plist
+        with open(mti_source, "rb") as f:
+            mti_data = readPlist(f)
+
+        # Key used in UFO lib to store MTI feature file data
+        MTI_LIB_KEY = "com.schriftgestaltung.GSLibFeatureFileData"
+
+        for ufo_path, ufo in masters.items():
+            # Try to find matching entry in mti_data
+            # The keys could be full paths, filenames, or relative paths
+            ufo_name = os.path.basename(ufo_path)
+
+            # Look for the UFO in mti_data - keys could be full path, basename, or relative
+            mti_files = None
+            for key in (ufo_path, ufo_name):
+                if key in mti_data:
+                    mti_files = mti_data[key]
+                    break
+
+            if not mti_files:
+                continue
+
+            # Add MTI file information to UFO lib
+            if MTI_LIB_KEY not in ufo.lib:
+                ufo.lib[MTI_LIB_KEY] = []
+
+            for table_tag, mti_file_path in mti_files.items():
+                ufo.lib[MTI_LIB_KEY].append(
+                    {"filename": mti_file_path, "table": table_tag}
+                )
 
     def build_otfs(self, ufos, **kwargs):
         """Build OpenType binaries with CFF outlines."""
