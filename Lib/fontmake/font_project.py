@@ -796,70 +796,77 @@ class FontProject:
         https://github.com/googlei18n/glyphsLib/issues/295.
         """
         from fontTools import subset
+        from fontTools.subset import Options, Subsetter
 
-        # we must exclude from the final UFO glyphOrder all the glyphs that were not
-        # exported to OTF because included in 'public.skipExportGlyphs'
-        skip_export_glyphs = set(ufo.lib.get("public.skipExportGlyphs", ()))
-        exported_glyphs = dict.fromkeys(
-            g for g in ufo.keys() if g not in skip_export_glyphs
-        )
-        ufo_order = makeOfficialGlyphOrder(exported_glyphs, glyphOrder=ufo.glyphOrder)
-        # ufo2ft always inserts a ".notdef" glyph as the first glyph
-        if ".notdef" not in exported_glyphs:
-            ufo_order.insert(0, ".notdef")
-        ot_order = TTFont(otf_path).getGlyphOrder()
-        assert ot_order[0] == ".notdef"
-        assert len(ufo_order) == len(ot_order)
+        # Determine which glyphs to keep based on custom parameters
+        keep_glyphs = None
+        remove_glyphs = None
 
-        for key in (KEEP_GLYPHS_NEW_KEY, KEEP_GLYPHS_OLD_KEY):
-            keep_glyphs_list = ufo.lib.get(key)
-            if keep_glyphs_list is not None:
-                keep_glyphs = set(keep_glyphs_list)
-                break
+        # Check for "Keep Glyphs" parameters (old and new key formats)
+        if KEEP_GLYPHS_NEW_KEY in ufo.lib:
+            keep_glyphs = set(ufo.lib[KEEP_GLYPHS_NEW_KEY])
+        elif KEEP_GLYPHS_OLD_KEY in ufo.lib:
+            keep_glyphs = set(ufo.lib[KEEP_GLYPHS_OLD_KEY])
+
+        # Check for "Remove Glyphs" parameters (old and new key formats)
+        if REMOVE_GLYPHS_NEW_KEY in ufo.lib:
+            remove_glyphs = set(ufo.lib[REMOVE_GLYPHS_NEW_KEY])
+        elif REMOVE_GLYPHS_OLD_KEY in ufo.lib:
+            remove_glyphs = set(ufo.lib[REMOVE_GLYPHS_OLD_KEY])
+
+        # Check for glyphs with export=False
+        not_exported = {
+            glyph.name for glyph in ufo if glyph.lib.get(GLYPH_EXPORT_KEY, True) is False
+        }
+
+        # Load the font
+        font = TTFont(otf_path)
+
+        # Get the set of glyphs to subset
+        if keep_glyphs is not None:
+            # Start with explicitly kept glyphs
+            glyphs_to_keep = keep_glyphs
+        elif not_exported:
+            # If no "Keep Glyphs" but some glyphs are marked as not exported,
+            # we need to keep all glyphs minus the not exported ones
+            # But we also need to include .notdef
+            glyphs_to_keep = None  # Will compute from font
         else:
-            keep_glyphs = None
+            # No subsetting needed based on parameters
+            return
 
-        for key in (REMOVE_GLYPHS_NEW_KEY, REMOVE_GLYPHS_OLD_KEY):
-            remove_glyphs_list = ufo.lib.get(key)
-            if remove_glyphs_list is not None:
-                remove_glyphs = set(remove_glyphs_list)
-                break
-        else:
-            remove_glyphs = None
+        # Use fontTools subsetting
+        options = Options()
+        # Don't collapse glyph names
+        options.legacy_kern = False
+    
+        if keep_glyphs is not None:
+            # Subset to only keep specified glyphs
+            subsetter = Subsetter(options=options)
+            subsetter.populate(glyphs=keep_glyphs)
+            subsetter.subset(font)
+        elif remove_glyphs is not None or not_exported:
+            # Get all glyphs from the font
+            all_glyphs = set(font.getGlyphOrder())
+        
+            # Start with all glyphs
+            glyphs_to_keep = all_glyphs
+        
+            # Remove specified glyphs
+            if remove_glyphs:
+                glyphs_to_keep -= remove_glyphs
+        
+            # Remove not exported glyphs
+            if not_exported:
+                glyphs_to_keep -= not_exported
+        
+            # Subset the font
+            subsetter = Subsetter(options=options)
+            subsetter.populate(glyphs=glyphs_to_keep)
+            subsetter.subset(font)
 
-        include = []
-        for source_name, binary_name in zip(ufo_order, ot_order):
-            if keep_glyphs and source_name not in keep_glyphs:
-                continue
-
-            if remove_glyphs and source_name in remove_glyphs:
-                continue
-
-            if source_name in ufo:
-                exported = ufo[source_name].lib.get(GLYPH_EXPORT_KEY, True)
-                if not exported:
-                    continue
-
-            include.append(binary_name)
-
-        # copied from nototools.subset
-        opt = subset.Options()
-        opt.name_IDs = ["*"]
-        opt.name_legacy = True
-        opt.name_languages = ["*"]
-        opt.layout_features = ["*"]
-        opt.notdef_outline = True
-        opt.recalc_bounds = True
-        opt.recalc_timestamp = True
-        opt.canonical_order = True
-
-        opt.glyph_names = True
-
-        font = subset.load_font(otf_path, opt, lazy=False)
-        subsetter = subset.Subsetter(options=opt)
-        subsetter.populate(glyphs=include)
-        subsetter.subset(font)
-        subset.save_font(font, otf_path, opt)
+        # Save the subsetted font
+        font.save(otf_path)
 
     def run_from_glyphs(
         self,
