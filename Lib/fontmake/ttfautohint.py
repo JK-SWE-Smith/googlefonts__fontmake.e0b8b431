@@ -21,16 +21,12 @@ from typing import List, Optional
 from fontmake.errors import FontmakeError, TTFAError
 
 
-def _which_ttfautohint() -> Optional[List[str]]:
-    # First check if ttfautohint-py is installed, else try to find the standalone
-    # ttfautohint command-line tool, or None if neither is found.
-    try:
-        import ttfautohint  # noqa: F401
-    except ImportError:
-        ttfautohint_path = shutil.which("ttfautohint")
-        return [ttfautohint_path] if ttfautohint_path else None
-    else:
-        return [sys.executable, "-m", "ttfautohint"]
+def _which_ttfautohint() ->Optional[List[str]]:
+    """Find the ttfautohint executable."""
+    ttfautohint_path = shutil.which("ttfautohint")
+    if ttfautohint_path is None:
+        return None
+    return [ttfautohint_path]
 
 
 def ttfautohint(in_file, out_file, args=None, **kwargs):

@@ -88,29 +88,3 @@ class CompatibilityChecker:
         for ix, point in enumerate(zip(*contours)):
             with Context(self, f"point {ix}"):
                 self.ensure_all_same(lambda x: x.type, point, "point type")
-
-    def ensure_all_same(self, func, objs, what):
-        values = {}
-        context = ", ".join(self.context)
-        for obj, font in zip(objs, self.current_fonts):
-            values.setdefault(func(obj), []).append(self._name_for(font))
-        if len(values) < 2:
-            logger.debug(f"All fonts had same {what} in {context}")
-            return True
-        report = f"\nFonts had differing {what} in {context}:\n"
-        debug_enabled = logger.isEnabledFor(logging.DEBUG)
-        for value, fonts in values.items():
-            if debug_enabled or len(fonts) <= 6:
-                key = ", ".join(fonts)
-            else:
-                key = f"{len(fonts)} fonts"
-            if len(str(value)) > 20:
-                value = "\n    " + str(value)
-            report += f" * {key} had: {value}\n"
-        logger.error(report)
-        self.okay = False
-        return False
-
-    def _name_for(self, font):
-        names = list(filter(None, [font.info.familyName, font.info.styleName]))
-        return " ".join(names)
