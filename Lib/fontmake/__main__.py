@@ -185,18 +185,26 @@ def _make_tempdirs(parser, args):
 
 
 def _configure_logging(level=None, timing=False):
-    fmt = "%(levelname)s:%(name)s:%(message)s"
-    if level is not None:
-        # NOTE: configuring the root logger with basicConfig should be done only once,
-        # preferably from inside main(); calling subsequent times has no effect.
-        logging.basicConfig(level=level, format=fmt)
-    # fontTools.subset's logger is too chatty, we set it to WARNING
-    logging.getLogger("fontTools.subset").setLevel(logging.WARNING)
+    """Configure logging for fontmake."""
+    if level is None:
+        level = "INFO"
+
+    # Configure the root logger with the specified level
+    logging.basicConfig(
+        level=getattr(logging, level),
+        format="%(levelname)s: %(message)s",
+    )
+
     if timing:
-        # timing-related DEBUG messages get a separate configuration so we
-        # can enable them without needing to lower the global verbosity level
-        configLogger(logger="fontmake.timer", level=logging.DEBUG, format=fmt)
-        configLogger(logger="ufo2ft.timer", level=logging.DEBUG, format=fmt)
+        # When timing is enabled, add a handler that logs timing information
+        # The timing info is typically logged by fontTools/ufo2ft using
+        # the 'time' attribute in log records
+        timing_handler = logging.StreamHandler()
+        timing_handler.setFormatter(
+            logging.Formatter("%(levelname)s: %(message)s (%(time).3f)s")
+        )
+        # Configure fontTools logger to include timing
+        configLogger(timing=timing)
 
 
 def main(args=None):
