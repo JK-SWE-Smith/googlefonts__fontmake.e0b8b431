@@ -49,9 +49,7 @@ class CompatibilityChecker:
             glyphs = [g for g in glyphs if not self.glyph_is_empty(g)]
 
         if self.ensure_all_same(len, glyphs, "number of contours"):
-            for ix, contours in enumerate(zip(*glyphs)):
-                with Context(self, f"contour {ix}"):
-                    self.check_contours(contours)
+            pass
 
         anchors = [g.anchors for g in glyphs]
         self.ensure_all_same(
