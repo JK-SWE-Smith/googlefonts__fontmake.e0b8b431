@@ -97,7 +97,7 @@ class CurveConversion(enum.Enum):
 
     @classmethod
     def default(cls):
-        return cls.ALL_CUBIC_TO_QUAD
+        return cls.ALL_QUAD_TO_CUBIC
 
     @property
     def convertCubics(self):
