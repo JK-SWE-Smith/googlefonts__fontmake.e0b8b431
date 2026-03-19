@@ -1461,41 +1461,19 @@ class FontProject:
             output_dir = os.path.join("autohinted", output_dir)
         return output_dir
 
-    def _output_path(
-        self,
-        ufo_or_font_name,
-        ext,
-        is_instance=False,
-        interpolatable=False,
-        autohinted=False,
-        is_variable=False,
-        output_dir=None,
-        suffix=None,
-    ):
-        """Generate output path for a font file with given extension."""
-
-        if isinstance(ufo_or_font_name, str):
-            font_name = ufo_or_font_name
-        else:
-            ufo = ufo_or_font_name
-            if ufo.path:
-                font_name = os.path.splitext(
-                    os.path.basename(os.path.normpath(ufo.path))
-                )[0]
-            elif INSTANCE_FILENAME_KEY in ufo.tempLib:
-                font_name = Path(ufo.tempLib[INSTANCE_FILENAME_KEY]).stem
-            else:
-                font_name = self._font_name(ufo)
-
-        if output_dir is None:
-            output_dir = self._output_dir(
-                ext, is_instance, interpolatable, autohinted, is_variable
-            )
-
-        if suffix:
-            return os.path.join(output_dir, f"{font_name}-{suffix}.{ext}")
-        else:
-            return os.path.join(output_dir, f"{font_name}.{ext}")
+    def _font_name(self, ufo):
+        """Generate a postscript-style font name."""
+        family_name = (
+            ufo.info.familyName.replace(" ", "")
+            if ufo.info.familyName is not None
+            else "None"
+        )
+        style_name = (
+            ufo.info.styleName.replace(" ", "")
+            if ufo.info.styleName is not None
+            else "None"
+        )
+        return f"{family_name}-{style_name}"
 
     def _designspace_full_source_locations(self, designspace):
         """Map "full" sources' paths to their locations in a designspace.
