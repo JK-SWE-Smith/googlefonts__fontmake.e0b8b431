@@ -176,7 +176,6 @@ class FontProject:
 
     def save_ufo_as(self, font, path, ufo_structure="package", indent_json=False):
         try:
-            path = _ensure_parent_dir(path)
             if ufo_structure == "json":
                 with open(path, "wb") as f:
                     # pylint: disable=no-member
