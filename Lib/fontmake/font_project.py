@@ -412,8 +412,7 @@ class FontProject:
 
         vfs_to_build = []
         for vf in vfs_in_document:
-            # Skip variable fonts that do not match the user's inclusion regex if given.
-            if not fullmatch(variable_fonts, vf.name):
+            if not match(variable_fonts, vf.name):
                 continue
             vfs_to_build.append(vf)
 
