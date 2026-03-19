@@ -133,9 +133,9 @@ def parse_mutually_exclusive_inputs(parser, args):
                 parser.error("Only one *.designspace source file is allowed")
             designspace_path = filename
         elif filename.endswith((".ufo", ".ufoz", ".ufo.json")):
-            ufo_paths.append(filename)
-        else:
             parser.error(f"Unknown input file extension: {filename!r}")
+        else:
+            ufo_paths.append(filename)
 
     count = sum(bool(p) for p in (glyphs_path, ufo_paths, designspace_path))
     if count == 0:
