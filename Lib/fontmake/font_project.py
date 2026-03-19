@@ -487,38 +487,33 @@ class FontProject:
             font.save(_ensure_parent_dir(output_path))
 
     def _iter_compile(self, ufos, ttf=False, debugFeatureFile=None, **kwargs):
-        # generator function that calls ufo2ft compiler for each ufo and
-        # yields ttFont instances
-        options = dict(kwargs)
+        """Compile UFOs to OpenType fonts.
+
+        Args:
+            ufos: List of UFO font objects to compile.
+            ttf: If True, compile to TrueType outlines (.ttf).
+                 If False, compile to CFF outlines (.otf).
+            debugFeatureFile: Optional path to write feature file for debugging.
+            **kwargs: Additional arguments passed to ufo2ft compile functions.
+
+        Returns:
+            List of compiled TTFont objects.
+        """
         if ttf:
-            for key in ("optimizeCFF", "roundTolerance", "subroutinizer", "cffVersion"):
-                options.pop(key, None)
-            compile_func, fmt = ufo2ft.compileTTF, "TTF"
+            compile_func = ufo2ft.compileTTF
         else:
-            for key in (
-                "convertCubics",
-                "cubicConversionError",
-                "allQuadratic",
-                "reverseDirection",
-                "flattenComponents",
-                "autoUseMyMetrics",
-                "dropImpliedOnCurves",
-            ):
-                options.pop(key, None)
-            compile_func, fmt = ufo2ft.compileOTF, "OTF"
+            compile_func = ufo2ft.compileOTF
 
-        writeFontName = len(ufos) > 1
+        fonts = []
         for ufo in ufos:
-            name = self._font_name(ufo)
-            logger.info(f"Building {fmt} for {name}")
+            font = compile_func(
+                ufo,
+                debugFeatureFile=debugFeatureFile,
+                **kwargs,
+            )
+            fonts.append(font)
 
-            if debugFeatureFile and writeFontName:
-                debugFeatureFile.write(f"\n### {name} ###\n")
-
-            try:
-                yield compile_func(ufo, debugFeatureFile=debugFeatureFile, **options)
-            except Exception as e:
-                raise FontmakeError("Compiling UFO failed", ufo.path) from e
+        return fonts
 
     @timer()
     def save_otfs(
