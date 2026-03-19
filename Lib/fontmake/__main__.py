@@ -48,11 +48,6 @@ def _loadPlugins(parser, specs, from_string_func, parser_error_message):
             seen_ellipsis = True
             plugins.append(...)
             continue
-
-        try:
-            plugins.append(from_string_func(s))
-        except Exception as e:
-            parser.error(parser_error_message.format(type(e).__name__, e))
     return plugins
 
 
