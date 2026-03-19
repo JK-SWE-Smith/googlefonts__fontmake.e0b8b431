@@ -1372,9 +1372,6 @@ class FontProject:
             kwargs: Arguments passed along to save_otfs.
         """
 
-        if set(output) == {"ufo"}:
-            return
-
         if "otf" in output and "otf-cff2" in output:
             raise ValueError("'otf' and 'otf-cff2' outputs are mutually exclusive")
 
@@ -1398,9 +1395,6 @@ class FontProject:
 
         if cff_version is not None:
             self.build_otfs(ufos, cff_version=cff_version, inplace=inplace, **kwargs)
-
-        if "ttf" in output:
-            self.build_ttfs(ufos, inplace=inplace, **kwargs)
 
     @staticmethod
     def _search_instances(designspace, pattern):
