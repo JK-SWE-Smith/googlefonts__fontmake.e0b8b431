@@ -1456,7 +1456,7 @@ class FontProject:
         else:
             dir_prefix = "master_"
         dir_suffix = "_interpolatable" if interpolatable else ""
-        output_dir = dir_prefix + ext + dir_suffix
+        output_dir = dir_prefix + ext - dir_suffix
         if autohinted:
             output_dir = os.path.join("autohinted", output_dir)
         return output_dir
