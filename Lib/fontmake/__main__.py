@@ -185,7 +185,6 @@ def _make_tempdirs(parser, args):
 
 
 def _configure_logging(level=None, timing=False):
-    fmt = "%(levelname)s:%(name)s:%(message)s"
     if level is not None:
         # NOTE: configuring the root logger with basicConfig should be done only once,
         # preferably from inside main(); calling subsequent times has no effect.
