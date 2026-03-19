@@ -1037,7 +1037,7 @@ class FontProject:
                 logger.info("Generating instance UFO for {!r}".format(instance.name))
 
                 try:
-                    instance.font = generator.generate_instance(instance)
+                    pass
                 except instantiator.InstantiatorError as e:
                     raise FontmakeError(
                         "Interpolating instance {!r} failed.".format(
@@ -1067,20 +1067,7 @@ class FontProject:
                         instance.font, instance_path, ufo_structure, indent_json
                     )
                 elif instance.filename is not None:
-                    # saving a UFO sets its path attribute; when saving the binary font
-                    # compiled from this UFO, self._output_path() uses the ufo.path to
-                    # make up the output path. Since we aren't saving the UFO in this
-                    # case, the ufo.path is not set (it's a read-only attribute).
-                    # Therefore we resort to this temporary lib key to pass down the DS
-                    # instance filename to self._output_path() method and make sure the
-                    # font is named correctly whether or not the UFO is saved to disk.
-                    instance.font.tempLib[INSTANCE_FILENAME_KEY] = instance.filename
-
-                # --interpolate-binary-layout needs to know the location of each
-                # instance UFO; the previous code relied on matching instance.path and
-                # ufo.path, but we no longer necessarily save the UFO thus the ufo.path
-                # may not be set. Instead store the location directly in the ufo.tempLib
-                instance.font.tempLib[INSTANCE_LOCATION_KEY] = instance.location
+                    pass
 
                 yield instance.font
 
