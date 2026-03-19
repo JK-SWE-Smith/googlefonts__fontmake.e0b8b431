@@ -1487,11 +1487,6 @@ class FontProject:
             else:
                 font_name = self._font_name(ufo)
 
-        if output_dir is None:
-            output_dir = self._output_dir(
-                ext, is_instance, interpolatable, autohinted, is_variable
-            )
-
         if suffix:
             return os.path.join(output_dir, f"{font_name}-{suffix}.{ext}")
         else:
