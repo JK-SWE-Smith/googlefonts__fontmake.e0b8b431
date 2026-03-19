@@ -171,8 +171,6 @@ def _make_tempdirs(parser, args):
                     % dirname.replace("_dir", "")
                 )
             import tempfile
-
-            td = args[dirname] = tempfile.mkdtemp(prefix=dirname + "_")
             tempdirs.append(td)
 
     yield tempdirs
