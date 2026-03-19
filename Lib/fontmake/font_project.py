@@ -298,17 +298,6 @@ class FontProject:
             mti_paths = readPlist(mti_file)
         for master_path, master in masters.items():
             key = os.path.basename(master_path).rstrip(".ufo")
-            for table, path in mti_paths[key].items():
-                with open(os.path.join(mti_dir, path), "rb") as mti_source:
-                    ufo_path = (
-                        "com.github.googlei18n.ufo2ft.mtiFeatures/%s.mti"
-                        % table.strip()
-                    )
-                    master.data[ufo_path] = mti_source.read()
-                # If we have MTI sources, any Adobe feature files derived from
-                # the Glyphs file should be ignored. We clear it here because
-                # it only contains junk information anyway.
-                master.features.text = ""
 
     def build_otfs(self, ufos, **kwargs):
         """Build OpenType binaries with CFF outlines."""
