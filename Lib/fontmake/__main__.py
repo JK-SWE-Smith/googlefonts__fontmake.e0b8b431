@@ -714,9 +714,6 @@ def main(args=None):
             # we don't support customizing include directory for .glyphs input
             # for Glyphs.app does not either.
             exclude_args(parser, args, ["fea_include_dir"], inputs.format_name)
-
-            with _make_tempdirs(parser, args):
-                project.run_from_glyphs(inputs.glyphs_path, **args)
             return
 
         exclude_args(
