@@ -1145,14 +1145,6 @@ class FontProject:
 
         if isinstance(designspace, (str, os.PathLike)):
             designspace_path = os.fspath(designspace)
-            try:
-                designspace = designspaceLib.DesignSpaceDocument.fromfile(
-                    designspace_path
-                )
-            except Exception as e:
-                raise FontmakeError(
-                    "Reading Designspace failed", designspace_path
-                ) from e
         elif isinstance(designspace, designspaceLib.DesignSpaceDocument):
             # get our own DS copy so we can modify in-place
             designspace = designspace.deepcopyExceptFonts()
