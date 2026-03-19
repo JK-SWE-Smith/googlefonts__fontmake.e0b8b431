@@ -165,7 +165,7 @@ def _make_tempdirs(parser, args):
     tempdirs = []
     for dirname in ("master_dir", "instance_dir"):
         if args.get(dirname) == "{tmp}":
-            if "ufo" in output:
+            if "ufo" not in output:
                 parser.error(
                     "Can't use temporary %s directory with 'ufo' output"
                     % dirname.replace("_dir", "")
