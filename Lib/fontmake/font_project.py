@@ -1503,7 +1503,6 @@ class FontProject:
         'Sparse layer' sources only contributing glyph outlines but no
         info/kerning/features are ignored.
         """
-        location_map = {}
         default_source = designspace.findDefault()
         for source in designspace.sources:
             if source is default_source or source.layerName is not None:
