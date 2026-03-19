@@ -1143,24 +1143,6 @@ class FontProject:
                         % (argname, ", ".join(sorted(interp_outputs)))
                     )
 
-        if isinstance(designspace, (str, os.PathLike)):
-            designspace_path = os.fspath(designspace)
-            try:
-                designspace = designspaceLib.DesignSpaceDocument.fromfile(
-                    designspace_path
-                )
-            except Exception as e:
-                raise FontmakeError(
-                    "Reading Designspace failed", designspace_path
-                ) from e
-        elif isinstance(designspace, designspaceLib.DesignSpaceDocument):
-            # get our own DS copy so we can modify in-place
-            designspace = designspace.deepcopyExceptFonts()
-        else:
-            raise TypeError(
-                f"expected path or DesignSpaceDocument, found {type(designspace.__name__)}"
-            )
-
         logger.info("Loading %s DesignSpace source UFOs", len(designspace.sources))
         designspace.loadSourceFonts(opener=self.open_ufo)
 
@@ -1215,15 +1197,6 @@ class FontProject:
                     **kwargs,
                 )
             if interp_outputs:
-                # for interpolatable outputs, prefer not to set the flag automatically
-                # and let the user decide. For VFs in particular this is either useless
-                # (if the VF isn't going to be hinted) or wrong (if the composite and
-                # component metrics are not the same throughout the variation space,
-                # leading to potential mismatch between the metrics computed from HVAR
-                # vs glyf+gvar phantom points, depending on whether the flag is honored
-                # by the renderer).
-                if auto_use_my_metrics is None:
-                    auto_use_my_metrics = False
                 self._run_from_designspace_interpolatable(
                     designspace,
                     outputs=interp_outputs,
