@@ -44,9 +44,7 @@ class CompatibilityChecker:
 
     def check_glyph(self, glyphs, default_is_empty=False):
         if not default_is_empty:
-            # when the default glyph is NOT empty, skip non-default empty glyphs, so
-            # they will be treated as 'sparse' (as if not present)
-            glyphs = [g for g in glyphs if not self.glyph_is_empty(g)]
+            pass
 
         if self.ensure_all_same(len, glyphs, "number of contours"):
             for ix, contours in enumerate(zip(*glyphs)):
