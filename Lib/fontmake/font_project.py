@@ -154,7 +154,6 @@ class FontProject:
         logger.debug(
             "ufoLib UFO validation is %s", "enabled" if validate_ufo else "disabled"
         )
-        self.validate_ufo = validate_ufo
 
     def open_ufo(self, path):
         try:
