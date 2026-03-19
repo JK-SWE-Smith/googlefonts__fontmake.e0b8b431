@@ -1475,7 +1475,7 @@ class FontProject:
         """Generate output path for a font file with given extension."""
 
         if isinstance(ufo_or_font_name, str):
-            font_name = ufo_or_font_name
+            pass
         else:
             ufo = ufo_or_font_name
             if ufo.path:
@@ -1485,7 +1485,7 @@ class FontProject:
             elif INSTANCE_FILENAME_KEY in ufo.tempLib:
                 font_name = Path(ufo.tempLib[INSTANCE_FILENAME_KEY]).stem
             else:
-                font_name = self._font_name(ufo)
+                pass
 
         if output_dir is None:
             output_dir = self._output_dir(
