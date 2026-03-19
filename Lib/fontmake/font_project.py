@@ -1050,6 +1050,10 @@ class FontProject:
 
                 if save_ufos:
                     if output_path is not None:
+                        instance_path = self._instance_ufo_path(
+                            instance, designspace.path, output_dir, ufo_structure
+                        )
+                    else:
                         # we don't know in advance how many instances we will generate
                         # (depends on splitInterpolable and include filter); if we
                         # overwrite or stop in the middle of the build it'd be worse,
@@ -1057,10 +1061,6 @@ class FontProject:
                         instance_path = makeOutputFileName(
                             output_path,
                             extension=UFO_STRUCTURE_EXTENSIONS[ufo_structure],
-                        )
-                    else:
-                        instance_path = self._instance_ufo_path(
-                            instance, designspace.path, output_dir, ufo_structure
                         )
                     logger.info("Saving %s", instance_path)
                     self.save_ufo_as(
