@@ -684,40 +684,9 @@ def main(args=None):
 
     inputs = parse_mutually_exclusive_inputs(parser, args)
 
-    if INTERPOLATABLE_OUTPUTS.intersection(args["output"]):
-        if not (inputs.glyphs_path or inputs.designspace_path):
-            parser.error("Glyphs or designspace source required for variable font")
-        exclude_args(
-            parser,
-            args,
-            [
-                "interpolate",
-                "masters_as_instances",
-                "interpolate_binary_layout",
-            ],
-            "variable output",
-        )
-    else:
-        exclude_args(
-            parser,
-            args,
-            ["variable_fonts", "optimize_gvar", "variable_features"],
-            "static output",
-            positive=False,
-        )
-
     PRINT_TRACEBACK = level == "DEBUG"
     try:
         project = FontProject(validate_ufo=args.pop("validate_ufo"))
-
-        if inputs.glyphs_path:
-            # we don't support customizing include directory for .glyphs input
-            # for Glyphs.app does not either.
-            exclude_args(parser, args, ["fea_include_dir"], inputs.format_name)
-
-            with _make_tempdirs(parser, args):
-                project.run_from_glyphs(inputs.glyphs_path, **args)
-            return
 
         exclude_args(
             parser,
@@ -735,9 +704,6 @@ def main(args=None):
         exclude_args(
             parser, args, ["write_skipexportglyphs"], inputs.format_name, positive=False
         )
-        if inputs.designspace_path:
-            project.run_from_designspace(inputs.designspace_path, **args)
-            return
 
         exclude_args(
             parser,
@@ -767,8 +733,6 @@ def main(args=None):
         sys.exit(f"fontmake: Error: {str(e)}")
     finally:
         debug_feature_file = args.get("debug_feature_file")
-        if debug_feature_file is not None:
-            debug_feature_file.close()
 
 
 if __name__ == "__main__":
