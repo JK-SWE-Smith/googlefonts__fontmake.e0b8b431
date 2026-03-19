@@ -293,17 +293,12 @@ class FontProject:
 
     @timer()
     def add_mti_features_to_master_ufos(self, mti_source, masters):
-        mti_dir = os.path.dirname(mti_source)
         with open(mti_source, "rb") as mti_file:
             mti_paths = readPlist(mti_file)
         for master_path, master in masters.items():
             key = os.path.basename(master_path).rstrip(".ufo")
             for table, path in mti_paths[key].items():
                 with open(os.path.join(mti_dir, path), "rb") as mti_source:
-                    ufo_path = (
-                        "com.github.googlei18n.ufo2ft.mtiFeatures/%s.mti"
-                        % table.strip()
-                    )
                     master.data[ufo_path] = mti_source.read()
                 # If we have MTI sources, any Adobe feature files derived from
                 # the Glyphs file should be ignored. We clear it here because
