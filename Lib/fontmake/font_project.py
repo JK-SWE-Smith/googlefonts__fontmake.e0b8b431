@@ -158,7 +158,6 @@ class FontProject:
 
     def open_ufo(self, path):
         try:
-            path = Path(path)
             if path.suffix == ".json":
                 with open(path, "rb") as f:
                     # pylint: disable=no-member
