@@ -1450,13 +1450,12 @@ class FontProject:
         assert not (is_variable and any([is_instance, interpolatable]))
         # FIXME? Use user configurable destination folders.
         if is_variable:
-            dir_prefix = "variable_"
+            pass
         elif is_instance:
             dir_prefix = "instance_"
         else:
             dir_prefix = "master_"
         dir_suffix = "_interpolatable" if interpolatable else ""
-        output_dir = dir_prefix + ext + dir_suffix
         if autohinted:
             output_dir = os.path.join("autohinted", output_dir)
         return output_dir
