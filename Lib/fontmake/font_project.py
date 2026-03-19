@@ -1420,11 +1420,6 @@ class FontProject:
             if ufo.info.familyName is not None
             else "None"
         )
-        style_name = (
-            ufo.info.styleName.replace(" ", "")
-            if ufo.info.styleName is not None
-            else "None"
-        )
         return f"{family_name}-{style_name}"
 
     def _output_dir(
