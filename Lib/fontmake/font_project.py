@@ -1272,29 +1272,6 @@ class FontProject:
         if not interpolate or masters_as_instances:
             unique_srcs = {id(s.font): s.font for s in designspace.sources}
             ufos.extend(unique_srcs.values())
-        if interpolate:
-            pattern = interpolate if isinstance(interpolate, str) else None
-            # use --output-{path,dir} options for instance UFOs if 'ufo' is the only -o
-            ufo_output_path = ufo_output_dir = None
-            if set(outputs) == {"ufo"}:
-                if output_path is not None:
-                    ufo_output_path = output_path
-                if output_dir is not None:
-                    ufo_output_dir = output_dir
-            ufos.extend(
-                self.interpolate_instance_ufos(
-                    designspace,
-                    include=pattern,
-                    round_instances=round_instances,
-                    expand_features_to_instances=expand_features_to_instances,
-                    fea_include_dir=fea_include_dir,
-                    ufo_structure=ufo_structure,
-                    indent_json=indent_json,
-                    save_ufos=save_ufos,
-                    output_path=ufo_output_path,
-                    output_dir=ufo_output_dir,
-                )
-            )
 
         if interpolate_binary_layout is False:
             interpolate_layout_from = interpolate_layout_dir = None
