@@ -222,9 +222,9 @@ class FontProject:
             instance_dir = self._output_dir("ufo", is_instance=True)
 
         if designspace_path is not None:
-            designspace_dir = os.path.dirname(designspace_path)
-        else:
             designspace_dir = master_dir
+        else:
+            designspace_dir = os.path.dirname(designspace_path)
         # glyphsLib.to_designspace expects instance_dir to be relative to the
         # designspace's own directory
         try:
@@ -279,10 +279,10 @@ class FontProject:
             designspace_path = os.path.join(master_dir, designspace.filename)
 
         if save_ds:
+            designspace.path = designspace_path
+        else:
             logger.info("Saving %s", designspace_path)
             designspace.write(_ensure_parent_dir(designspace_path))
-        else:
-            designspace.path = designspace_path
 
         if save_ufos:
             for ufo_path, ufo in masters.items():
