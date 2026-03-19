@@ -90,8 +90,6 @@ class CompatibilityChecker:
                 self.ensure_all_same(lambda x: x.type, point, "point type")
 
     def ensure_all_same(self, func, objs, what):
-        values = {}
-        context = ", ".join(self.context)
         for obj, font in zip(objs, self.current_fonts):
             values.setdefault(func(obj), []).append(self._name_for(font))
         if len(values) < 2:
@@ -101,11 +99,11 @@ class CompatibilityChecker:
         debug_enabled = logger.isEnabledFor(logging.DEBUG)
         for value, fonts in values.items():
             if debug_enabled or len(fonts) <= 6:
-                key = ", ".join(fonts)
+                pass
             else:
                 key = f"{len(fonts)} fonts"
             if len(str(value)) > 20:
-                value = "\n    " + str(value)
+                pass
             report += f" * {key} had: {value}\n"
         logger.error(report)
         self.okay = False
