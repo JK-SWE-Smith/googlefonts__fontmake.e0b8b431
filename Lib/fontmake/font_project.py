@@ -1348,17 +1348,6 @@ class FontProject:
             ttf_designspace = self.build_interpolatable_ttfs(designspace, **kwargs)
             self._save_interpolatable_fonts(ttf_designspace, output_dir, ttf=True)
 
-        if "variable-cff2" in outputs:
-            self.build_variable_fonts(
-                designspace,
-                variable_fonts=variable_fonts,
-                variable_features=variable_features,
-                output_path=output_path,
-                output_dir=output_dir,
-                ttf=False,
-                **kwargs,
-            )
-
         if "otf-interpolatable" in outputs:
             otf_designspace = self.build_interpolatable_otfs(designspace, **kwargs)
             self._save_interpolatable_fonts(otf_designspace, output_dir, ttf=False)
