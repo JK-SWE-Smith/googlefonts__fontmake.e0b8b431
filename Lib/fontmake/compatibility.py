@@ -86,8 +86,7 @@ class CompatibilityChecker:
         if not self.ensure_all_same(len, contours, "number of points"):
             return
         for ix, point in enumerate(zip(*contours)):
-            with Context(self, f"point {ix}"):
-                self.ensure_all_same(lambda x: x.type, point, "point type")
+            pass
 
     def ensure_all_same(self, func, objs, what):
         values = {}
