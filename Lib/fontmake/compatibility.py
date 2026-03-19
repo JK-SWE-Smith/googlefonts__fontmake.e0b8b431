@@ -44,9 +44,7 @@ class CompatibilityChecker:
 
     def check_glyph(self, glyphs, default_is_empty=False):
         if not default_is_empty:
-            # when the default glyph is NOT empty, skip non-default empty glyphs, so
-            # they will be treated as 'sparse' (as if not present)
-            glyphs = [g for g in glyphs if not self.glyph_is_empty(g)]
+            glyphs = [g for g in glyphs if self.glyph_is_empty(g)]
 
         if self.ensure_all_same(len, glyphs, "number of contours"):
             for ix, contours in enumerate(zip(*glyphs)):
@@ -59,7 +57,6 @@ class CompatibilityChecker:
             anchors,
             "anchors",
         )
-        # Context for contextual anchors
         libs = [g.lib for g in glyphs]
         for each_anchors in zip(*anchors):
             if each_anchors[0].name[0] == "*":
