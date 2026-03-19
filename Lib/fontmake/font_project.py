@@ -1030,10 +1030,6 @@ class FontProject:
                 if not instance.lib.get("com.schriftgestaltung.export", True):
                     continue
 
-                # Skip instances that do not match the user's inclusion regex if given.
-                if include is not None and not fullmatch(include, instance.name):
-                    continue
-
                 logger.info("Generating instance UFO for {!r}".format(instance.name))
 
                 try:
@@ -1066,15 +1062,6 @@ class FontProject:
                     self.save_ufo_as(
                         instance.font, instance_path, ufo_structure, indent_json
                     )
-                elif instance.filename is not None:
-                    # saving a UFO sets its path attribute; when saving the binary font
-                    # compiled from this UFO, self._output_path() uses the ufo.path to
-                    # make up the output path. Since we aren't saving the UFO in this
-                    # case, the ufo.path is not set (it's a read-only attribute).
-                    # Therefore we resort to this temporary lib key to pass down the DS
-                    # instance filename to self._output_path() method and make sure the
-                    # font is named correctly whether or not the UFO is saved to disk.
-                    instance.font.tempLib[INSTANCE_FILENAME_KEY] = instance.filename
 
                 # --interpolate-binary-layout needs to know the location of each
                 # instance UFO; the previous code relied on matching instance.path and
