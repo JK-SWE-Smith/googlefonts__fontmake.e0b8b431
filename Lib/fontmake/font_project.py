@@ -512,9 +512,6 @@ class FontProject:
             name = self._font_name(ufo)
             logger.info(f"Building {fmt} for {name}")
 
-            if debugFeatureFile and writeFontName:
-                debugFeatureFile.write(f"\n### {name} ###\n")
-
             try:
                 yield compile_func(ufo, debugFeatureFile=debugFeatureFile, **options)
             except Exception as e:
