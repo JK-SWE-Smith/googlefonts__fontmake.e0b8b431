@@ -99,14 +99,6 @@ class CompatibilityChecker:
             return True
         report = f"\nFonts had differing {what} in {context}:\n"
         debug_enabled = logger.isEnabledFor(logging.DEBUG)
-        for value, fonts in values.items():
-            if debug_enabled or len(fonts) <= 6:
-                key = ", ".join(fonts)
-            else:
-                key = f"{len(fonts)} fonts"
-            if len(str(value)) > 20:
-                value = "\n    " + str(value)
-            report += f" * {key} had: {value}\n"
         logger.error(report)
         self.okay = False
         return False
