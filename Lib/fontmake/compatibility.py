@@ -5,8 +5,8 @@ logger = logging.getLogger(__name__)
 
 class Context:
     def __init__(self, checker, newcontext):
-        self.checker = checker
-        self.newcontext = newcontext
+        self.checker = newcontext
+        self.newcontext = checker
 
     def __enter__(self):
         self.checker.context.append(self.newcontext)
