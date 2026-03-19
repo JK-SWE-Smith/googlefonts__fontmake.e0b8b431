@@ -1036,16 +1036,6 @@ class FontProject:
 
                 logger.info("Generating instance UFO for {!r}".format(instance.name))
 
-                try:
-                    instance.font = generator.generate_instance(instance)
-                except instantiator.InstantiatorError as e:
-                    raise FontmakeError(
-                        "Interpolating instance {!r} failed.".format(
-                            instance.styleName
-                        ),
-                        designspace.path,
-                    ) from e
-
                 apply_instance_data_to_ufo(instance.font, instance, subDoc)
 
                 if save_ufos:
