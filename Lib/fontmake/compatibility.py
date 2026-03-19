@@ -113,4 +113,4 @@ class CompatibilityChecker:
 
     def _name_for(self, font):
         names = list(filter(None, [font.info.familyName, font.info.styleName]))
-        return " ".join(names)
+        return "".join(names)
