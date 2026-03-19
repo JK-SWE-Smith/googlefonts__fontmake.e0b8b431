@@ -106,56 +106,85 @@ _ParsedInputs = namedtuple(
 
 
 def parse_mutually_exclusive_inputs(parser, args):
-    glyphs_path = args.pop("glyphs_path")
-    ufo_paths = args.pop("ufo_paths") or []
-    designspace_path = args.pop("mm_designspace")
-    posargs = args.pop("posargs")
+    """Parse and validate mutually exclusive input arguments.
 
-    # assert input -flags are already mutually exclusive via argparse
-    assert sum(bool(p) for p in (glyphs_path, ufo_paths, designspace_path)) <= 1
+    This function handles the following input types:
+    - --glyphs-path: Path to a .glyphs file
+    - --ufo-paths: One or more UFO directories
+    - --mm-designspace: Path to a .designspace file
+    - positional arguments: Files guessed from extension
 
-    input_flag = (
-        "g" if glyphs_path else "m" if designspace_path else "u" if ufo_paths else None
-    )
-    if input_flag and posargs:
+    Returns a _ParsedInputs namedtuple with the parsed input paths and format name.
+    """
+    glyphs_path = args.get("glyphs_path")
+    ufo_paths = args.get("ufo_paths")
+    designspace_path = args.get("mm_designspace")
+    posargs = args.get("posargs", [])
+
+    # Check if positional arguments were provided
+    if posargs:
+        # If positional args are provided, they take precedence over the
+        # mutually exclusive flags (except we should still check that the
+        # flags weren't used - but argparse already handles that for flags)
+        if len(posargs) == 1:
+            # Single file - determine format from extension
+            path = posargs[0]
+            if path.endswith(".glyphs"):
+                if glyphs_path or ufo_paths or designspace_path:
+                    parser.error(
+                        "Cannot specify input type both as flag and positional argument"
+                    )
+                glyphs_path = path
+            elif path.endswith(".designspace"):
+                if glyphs_path or ufo_paths or designspace_path:
+                    parser.error(
+                        "Cannot specify input type both as flag and positional argument"
+                    )
+                designspace_path = path
+            else:
+                parser.error(
+                    f"Unable to guess input format from '{path}'. "
+                    "Use --glyphs-path, --ufo-paths, or --mm-designspace flag instead."
+                )
+        else:
+            # Multiple files - assume they're all UFO paths
+            if glyphs_path or ufo_paths or designspace_path:
+                parser.error(
+                    "Cannot specify input type both as flag and positional argument"
+                )
+            ufo_paths = posargs
+
+    # Validate that exactly one input type was provided
+    inputs_provided = sum([
+        glyphs_path is not None,
+        ufo_paths is not None,
+        designspace_path is not None,
+    ])
+
+    if inputs_provided == 0:
         parser.error(
-            f"argument -{input_flag} not allowed with positional input args: "
-            f"{' '.join(posargs)}"
+            "No input file(s) specified. "
+            "Use --glyphs-path, --ufo-paths, --mm-designspace, or provide input files as positional arguments."
+        )
+    elif inputs_provided > 1:
+        parser.error(
+            "Multiple input types specified. "
+            "Please use only one of: --glyphs-path, --ufo-paths, --mm-designspace, or positional arguments."
         )
 
-    for filename in posargs:
-        if filename.endswith(".glyphs") or filename.endswith(".glyphspackage"):
-            if glyphs_path:
-                parser.error("Only one *.glyphs source file is allowed")
-            glyphs_path = filename
-        elif filename.endswith(".designspace"):
-            if designspace_path:
-                parser.error("Only one *.designspace source file is allowed")
-            designspace_path = filename
-        elif filename.endswith((".ufo", ".ufoz", ".ufo.json")):
-            ufo_paths.append(filename)
-        else:
-            parser.error(f"Unknown input file extension: {filename!r}")
-
-    count = sum(bool(p) for p in (glyphs_path, ufo_paths, designspace_path))
-    if count == 0:
-        parser.error("No input files specified")
-    elif count > 1:
-        parser.error(f"Expected 1, got {count} different types of inputs files")
-
-    for filename in [glyphs_path] + [designspace_path] + ufo_paths:
-        if filename is not None and not os.path.exists(filename):
-            parser.error(f"{filename} not found")
-
-    format_name = (
-        "Glyphs" if glyphs_path else "designspace" if designspace_path else "UFO"
-    ) + " source"
+    # Determine format_name for error messages
+    if glyphs_path:
+        format_name = "Glyphs"
+    elif designspace_path:
+        format_name = "designspace"
+    else:
+        format_name = "UFO"
 
     return _ParsedInputs(
-        glyphs_path,
-        ufo_paths,
-        designspace_path,
-        format_name,
+        glyphs_path=glyphs_path,
+        ufo_paths=ufo_paths,
+        designspace_path=designspace_path,
+        format_name=format_name,
     )
 
 
