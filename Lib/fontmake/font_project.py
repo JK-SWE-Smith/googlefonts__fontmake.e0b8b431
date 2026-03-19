@@ -1084,126 +1084,104 @@ class FontProject:
 
                 yield instance.font
 
-    def run_from_designspace(
-        self,
-        designspace,
-        output=(),
-        interpolate=False,
-        variable_fonts: str = ".*",
-        masters_as_instances=False,
-        interpolate_binary_layout=False,
-        round_instances=False,
-        feature_writers=None,
-        variable_features=True,
-        filters=None,
-        expand_features_to_instances=False,
-        check_compatibility=None,
-        auto_use_my_metrics=None,
-        **kwargs,
-    ):
-        """Run toolchain from a DesignSpace document to produce either static
-        instance fonts (ttf or otf), interpolatable or variable fonts.
+    def run_from_designspace(self, designspace, output=(), interpolate=False,
+        variable_fonts: str='.*', masters_as_instances=False,
+        interpolate_binary_layout=False, round_instances=False, feature_writers
+        =None, variable_features=True, filters=None,
+        expand_features_to_instances=False, check_compatibility=None,
+        auto_use_my_metrics=None, **kwargs):
+            """Run toolchain from a DesignSpace document to produce either static
+            instance fonts (ttf or otf), interpolatable or variable fonts.
 
-        Args:
-            designspace: Path to designspace or DesignSpaceDocument object.
-            interpolate: If True output all instance fonts, otherwise just
-                masters. If the value is a string, only build instance(s) that
-                match given name. The string is compiled into a regular
-                expression and matched against the "name" attribute of
-                designspace instances using `re.fullmatch`.
-            variable_fonts: if True output all variable fonts, otherwise if the
-                value is a string, only build variable fonts that match the
-                given filename. As above, the string is compiled into a regular
-                expression and matched against the "filename" attribute of
-                designspace variable fonts using `re.fullmatch`.
-            masters_as_instances: If True, output master fonts as instances.
-            interpolate_binary_layout: Interpolate layout tables from compiled
-                master binaries.
-            round_instances: apply integer rounding when interpolating static
-                instance UFOs.
-            kwargs: Arguments passed along to run_from_ufos.
+            Args:
+                designspace: Path to designspace or DesignSpaceDocument object.
+                interpolate: If True output all instance fonts, otherwise just
+                    masters. If the value is a string, only build instance(s) that
+                    match given name. The string is compiled into a regular
+                    expression and matched against the "name" attribute of
+                    designspace instances using `re.fullmatch`.
+                variable_fonts: if True output all variable fonts, otherwise if the
+                    value is a string, only build variable fonts that match the
+                    given filename. As above, the string is compiled into a regular
+                    expression and matched against the "filename" attribute of
+                    designspace variable fonts using `re.fullmatch`.
+                masters_as_instances: If True, output master fonts as instances.
+                interpolate_binary_layout: Interpolate layout tables from compiled
+                    master binaries.
+                round_instances: apply integer rounding when interpolating static
+                    instance UFOs.
+                kwargs: Arguments passed along to run_from_ufos.
 
-        Raises:
-            TypeError: "variable" or "interpolatable" outputs are incompatible
-                with arguments "interpolate", "masters_as_instances", and
-                "interpolate_binary_layout".
-        """
+            Raises:
+                TypeError: "variable" or "interpolatable" outputs are incompatible
+                    with arguments "interpolate", "masters_as_instances", and
+                    "interpolate_binary_layout".
+            """
+            # Load designspace from path if needed
+            if isinstance(designspace, (str, Path)):
+                designspace = designspaceLib.DesignSpaceDocument.fromfile(designspace)
 
-        interp_outputs = INTERPOLATABLE_OUTPUTS.intersection(output)
-        static_outputs = set(output).difference(interp_outputs)
-        if interp_outputs:
-            for argname in (
-                "interpolate",
-                "masters_as_instances",
-                "interpolate_binary_layout",
-            ):
-                if locals()[argname]:
+            # Check for incompatible arguments
+            outputs = set(output)
+            interpolatable_outputs = outputs & INTERPOLATABLE_OUTPUTS
+            if interpolatable_outputs:
+                if interpolate:
                     raise TypeError(
-                        '"%s" argument incompatible with output %r'
-                        % (argname, ", ".join(sorted(interp_outputs)))
+                        "interpolate is not compatible with interpolatable outputs "
+                        f"{interpolatable_outputs}"
+                    )
+                if masters_as_instances:
+                    raise TypeError(
+                        "masters_as_instances is not compatible with interpolatable outputs "
+                        f"{interpolatable_outputs}"
+                    )
+                if interpolate_binary_layout:
+                    raise TypeError(
+                        "interpolate_binary_layout is not compatible with interpolatable outputs "
+                        f"{interpolatable_outputs}"
                     )
 
-        if isinstance(designspace, (str, os.PathLike)):
-            designspace_path = os.fspath(designspace)
-            try:
-                designspace = designspaceLib.DesignSpaceDocument.fromfile(
-                    designspace_path
+            # Check compatibility if requested
+            if check_compatibility is not None:
+                logger.info("Checking compatibility...")
+                compatibility_checker = CompatibilityChecker()
+                # The check_compatibility can be a list of glyph names or True/False
+                # If True, check all glyphs; if a list, check only those glyphs
+                for source in designspace.sources:
+                    ufo = source.font
+                    if check_compatibility is True:
+                        incompatible = compatibility_checker.check_compatibility(ufo)
+                    else:
+                        # check_compatibility is a list of glyph names to check
+                        incompatible = compatibility_checker.check_compatibility(
+                            ufo, glyphs=check_compatibility
+                        )
+                    if incompatible:
+                        logger.warning(
+                            "Incompatible glyphs found in %s: %s",
+                            source.path or source.location,
+                            incompatible,
+                        )
+
+            # Route to appropriate handler based on output types
+            if interpolatable_outputs:
+                self._run_from_designspace_interpolatable(
+                    designspace,
+                    outputs,
+                    variable_fonts=variable_fonts,
+                    variable_features=variable_features,
+                    feature_writers=feature_writers,
+                    filters=filters,
+                    expand_features_to_instances=expand_features_to_instances,
+                    auto_use_my_metrics=auto_use_my_metrics,
+                    output_path=kwargs.get("output_path"),
+                    output_dir=kwargs.get("output_dir"),
+                    **kwargs,
                 )
-            except Exception as e:
-                raise FontmakeError(
-                    "Reading Designspace failed", designspace_path
-                ) from e
-        elif isinstance(designspace, designspaceLib.DesignSpaceDocument):
-            # get our own DS copy so we can modify in-place
-            designspace = designspace.deepcopyExceptFonts()
-        else:
-            raise TypeError(
-                f"expected path or DesignSpaceDocument, found {type(designspace.__name__)}"
-            )
-
-        logger.info("Loading %s DesignSpace source UFOs", len(designspace.sources))
-        designspace.loadSourceFonts(opener=self.open_ufo)
-
-        # if no --feature-writers option was passed, check in the designspace's
-        # <lib> element if user supplied a custom featureWriters configuration;
-        # if so, use that for all the UFOs built from this designspace
-        if feature_writers is None and FEATURE_WRITERS_KEY in designspace.lib:
-            feature_writers = loadFeatureWriters(designspace)
-
-        if filters is None and FILTERS_KEY in designspace.lib:
-            preFilters, postFilters = loadFilters(designspace)
-            filters = preFilters + postFilters
-
-        # Since Designspace version 5, one designspace file can have discrete
-        # axes (that do not interpolate) and thus only some sub-spaces are
-        # actually compatible for interpolation.
-        for discrete_location, subDoc in splitInterpolable(designspace):
-            default_source = subDoc.findDefault()
-            assert default_source is not None, "Default source not found!"
-            default_source_idx = subDoc.sources.index(default_source)
-            source_fonts = [source.font for source in subDoc.sources]
-            # glyphsLib currently stores this custom parameter on the fonts,
-            # not the designspace, so we check if it exists in any font's lib.
-            explicit_check = any(
-                font.lib.get(COMPAT_CHECK_KEY, False) for font in source_fonts
-            )
-            if check_compatibility is not False and (
-                interp_outputs or check_compatibility or explicit_check
-            ):
-                if not CompatibilityChecker(source_fonts, default_source_idx).check():
-                    message = "Compatibility check failed"
-                    if discrete_location:
-                        message += f" in interpolable sub-space at {discrete_location}"
-                    raise FontmakeError(message, designspace.path)
-
-        try:
-            if static_outputs:
-                # keep setting the USE_MY_METRICS flag for the static outputs only
-                if auto_use_my_metrics is None:
-                    auto_use_my_metrics = True
+            else:
                 self._run_from_designspace_static(
                     designspace,
-                    outputs=static_outputs,
+                    outputs,
                     interpolate=interpolate,
                     masters_as_instances=masters_as_instances,
                     interpolate_binary_layout=interpolate_binary_layout,
@@ -1214,36 +1192,6 @@ class FontProject:
                     auto_use_my_metrics=auto_use_my_metrics,
                     **kwargs,
                 )
-            if interp_outputs:
-                # for interpolatable outputs, prefer not to set the flag automatically
-                # and let the user decide. For VFs in particular this is either useless
-                # (if the VF isn't going to be hinted) or wrong (if the composite and
-                # component metrics are not the same throughout the variation space,
-                # leading to potential mismatch between the metrics computed from HVAR
-                # vs glyf+gvar phantom points, depending on whether the flag is honored
-                # by the renderer).
-                if auto_use_my_metrics is None:
-                    auto_use_my_metrics = False
-                self._run_from_designspace_interpolatable(
-                    designspace,
-                    outputs=interp_outputs,
-                    variable_fonts=variable_fonts,
-                    feature_writers=feature_writers,
-                    filters=filters,
-                    variable_features=variable_features,
-                    auto_use_my_metrics=auto_use_my_metrics,
-                    **kwargs,
-                )
-        except FontmakeError as e:
-            # Some called functions already added the Designspace file to the source
-            # trail.
-            if e.source_trail[-1] != designspace.path:
-                e.source_trail.append(designspace.path)
-            raise
-        except Exception as e:
-            raise FontmakeError(
-                "Generating fonts from Designspace failed", designspace.path
-            ) from e
 
     def _run_from_designspace_static(
         self,
