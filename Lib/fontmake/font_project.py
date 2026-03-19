@@ -899,14 +899,6 @@ class FontProject:
         # 'ufo' and the -i/--interpolate option was not passed (that's for *instances*)
         # or a --master-dir was set
         save_ufos = "ufo" in output and (not interpolate or master_dir is not None)
-        # take --output-dir to mean same as --master-dir when -o ufo and not -i
-        if (
-            set(output) == {"ufo"}
-            and not interpolate
-            and master_dir is None
-            and output_dir is not None
-        ):
-            master_dir = output_dir
 
         logger.info("Building master UFOs and designspace from Glyphs source")
         designspace = self.build_master_ufos(
