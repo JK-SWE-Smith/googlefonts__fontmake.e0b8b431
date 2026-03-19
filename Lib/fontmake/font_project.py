@@ -967,122 +967,111 @@ class FontProject:
         instance_path = Path(instance_dir) / Path(instance_path).name
         return self._fix_ufo_path(instance_path, ufo_structure)
 
-    def interpolate_instance_ufos(
-        self,
-        designspace,
-        include=None,
-        round_instances=False,
-        expand_features_to_instances=False,
-        fea_include_dir=None,
-        ufo_structure="package",
-        indent_json=False,
-        save_ufos=True,
-        output_path=None,
-        output_dir=None,
-    ):
-        """Interpolate master UFOs with Instantiator and return instance UFOs.
+    def interpolate_instance_ufos(self, designspace, include=None,
+        round_instances=False, expand_features_to_instances=False,
+        fea_include_dir=None, ufo_structure='package', indent_json=False,
+        save_ufos=True, output_path=None, output_dir=None):
+            """Interpolate master UFOs with Instantiator and return instance UFOs.
 
-        Args:
-            designspace: a DesignSpaceDocument object containing sources and
-                instances.
-            include (str): optional regular expression pattern to match the
-                DS instance 'name' attribute and only interpolate the matching
-                instances.
-            round_instances (bool): round instances' coordinates to integer.
-            expand_features_to_instances: parses the master feature file, expands all
-                include()s and writes the resulting full feature file to all instance
-                UFOs. Use this if you share feature files among masters in external
-                files. Otherwise, the relative include paths can break as instances
-                may end up elsewhere. Only done on interpolation.
-        Returns:
-            generator of ufoLib2.Font objects corresponding to the UFO instances.
-        Raises:
-            FontmakeError: instances could not be prepared for interpolation or
-                interpolation failed.
-            ValueError: an instance descriptor did not have a filename attribute set.
-        """
-        from glyphsLib.interpolation import apply_instance_data_to_ufo
+            Args:
+                designspace: a DesignSpaceDocument object containing sources and
+                    instances.
+                include (str): optional regular expression pattern to match the
+                    DS instance 'name' attribute and only interpolate the matching
+                    instances.
+                round_instances (bool): round instances' coordinates to integer.
+                expand_features_to_instances: parses the master feature file, expands all
+                    include()s and writes the resulting full feature file to all instance
+                    UFOs. Use this if you share feature files among masters in external
+                    files. Otherwise, the relative include paths can break as instances
+                    may end up elsewhere. Only done on interpolation.
+            Returns:
+                generator of ufoLib2.Font objects corresponding to the UFO instances.
+            Raises:
+                FontmakeError: instances could not be prepared for interpolation or
+                    interpolation failed.
+                ValueError: an instance descriptor did not have a filename attribute set.
+            """
+            # Filter instances by name pattern if provided
+            if include is not None:
+                instances = []
+                for instance in designspace.instances:
+                    if fullmatch(include, instance.name):
+                        instances.append(instance)
+                if not instances:
+                    raise FontmakeError(
+                        f"No instance found matching {include!r}", designspace.path
+                    )
+            else:
+                instances = designspace.instances
 
-        assert not (output_path and output_dir), "mutually exclusive args"
+            # Check that all instances have a filename set
+            for instance in instances:
+                if instance.filename is None:
+                    raise ValueError(
+                        f"Instance '{instance.name}' does not have a filename set"
+                    )
 
-        logger.info("Interpolating master UFOs from designspace")
-        for _location, subDoc in splitInterpolable(designspace):
+            # Create an Instantiator for the designspace
             try:
-                generator = instantiator.Instantiator.from_designspace(
-                    subDoc, round_geometry=round_instances
+                instantiator = instantiator.Instantiator.from_designspace(
+                    designspace, round_coordinates=round_instances
                 )
-            except instantiator.InstantiatorError as e:
+            except Exception as e:
                 raise FontmakeError(
-                    "Preparing the Designspace for interpolation failed",
-                    designspace.path,
+                    "Failed to create instantiator from designspace", designspace.path
                 ) from e
 
-            if expand_features_to_instances:
-                logger.debug("Expanding features to instance UFOs")
-                fea_txt = parseLayoutFeatures(
-                    subDoc.default.font, includeDir=fea_include_dir
-                ).asFea()
-                generator = dataclasses.replace(generator, copy_feature_text=fea_txt)
-
-            for instance in subDoc.instances:
-                # Skip instances that have been set to non-export in Glyphs, stored as the
-                # instance's `com.schriftgestaltung.export` lib key.
-                if not instance.lib.get("com.schriftgestaltung.export", True):
-                    continue
-
-                # Skip instances that do not match the user's inclusion regex if given.
-                if include is not None and not fullmatch(include, instance.name):
-                    continue
-
-                logger.info("Generating instance UFO for {!r}".format(instance.name))
-
+            for instance in instances:
                 try:
-                    instance.font = generator.generate_instance(instance)
-                except instantiator.InstantiatorError as e:
-                    raise FontmakeError(
-                        "Interpolating instance {!r} failed.".format(
-                            instance.styleName
-                        ),
-                        designspace.path,
-                    ) from e
+                    # Interpolate the instance UFO
+                    instance_ufo = instantiator.interpolate(instance.location)
 
-                apply_instance_data_to_ufo(instance.font, instance, subDoc)
+                    # Store instance location in tempLib for later use (e.g., GPOS interpolation)
+                    instance_ufo.tempLib[INSTANCE_LOCATION_KEY] = instance.location
 
-                if save_ufos:
+                    # Handle expand_features_to_instances
+                    if expand_features_to_instances:
+                        # Find the default source to get the feature file
+                        default_source = designspace.findDefault()
+                        if default_source is not None and default_source.font is not None:
+                            master_font = default_source.font
+                            if master_font.features.text:
+                                # Parse and expand the features
+                                feature_parser = parseLayoutFeatures(
+                                    master_font.features.text,
+                                    include_dir=fea_include_dir
+                                )
+                                instance_ufo.features.text = feature_parser.getFeatureText()
+
+                    # Determine output path for the instance UFO
                     if output_path is not None:
-                        # we don't know in advance how many instances we will generate
-                        # (depends on splitInterpolable and include filter); if we
-                        # overwrite or stop in the middle of the build it'd be worse,
-                        # so we make the output_path unique using #1, #2, etc. suffix
-                        instance_path = makeOutputFileName(
-                            output_path,
-                            extension=UFO_STRUCTURE_EXTENSIONS[ufo_structure],
-                        )
-                    else:
-                        instance_path = self._instance_ufo_path(
+                        # Single output path - use it for the first (and only) instance
+                        ufo_path = output_path
+                    elif output_dir is not None:
+                        ufo_path = self._instance_ufo_path(
                             instance, designspace.path, output_dir, ufo_structure
                         )
-                    logger.info("Saving %s", instance_path)
-                    self.save_ufo_as(
-                        instance.font, instance_path, ufo_structure, indent_json
-                    )
-                elif instance.filename is not None:
-                    # saving a UFO sets its path attribute; when saving the binary font
-                    # compiled from this UFO, self._output_path() uses the ufo.path to
-                    # make up the output path. Since we aren't saving the UFO in this
-                    # case, the ufo.path is not set (it's a read-only attribute).
-                    # Therefore we resort to this temporary lib key to pass down the DS
-                    # instance filename to self._output_path() method and make sure the
-                    # font is named correctly whether or not the UFO is saved to disk.
-                    instance.font.tempLib[INSTANCE_FILENAME_KEY] = instance.filename
+                    else:
+                        ufo_path = self._instance_ufo_path(
+                            instance, designspace.path, None, ufo_structure
+                        )
 
-                # --interpolate-binary-layout needs to know the location of each
-                # instance UFO; the previous code relied on matching instance.path and
-                # ufo.path, but we no longer necessarily save the UFO thus the ufo.path
-                # may not be set. Instead store the location directly in the ufo.tempLib
-                instance.font.tempLib[INSTANCE_LOCATION_KEY] = instance.location
+                    # Save the instance UFO if requested
+                    if save_ufos:
+                        logger.info("Saving %s", ufo_path)
+                        self.save_ufo_as(instance_ufo, ufo_path, ufo_structure, indent_json)
+                        # Update instance path
+                        instance.path = ufo_path
+                        instance.filename = os.path.relpath(ufo_path, os.path.dirname(designspace.path))
 
-                yield instance.font
+                    yield instance_ufo
+
+                except Exception as e:
+                    raise FontmakeError(
+                        f"Failed to interpolate instance '{instance.name}'",
+                        designspace.path
+                    ) from e
 
     def run_from_designspace(
         self,
