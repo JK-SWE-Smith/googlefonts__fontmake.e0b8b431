@@ -12,7 +12,7 @@ class Context:
         self.checker.context.append(self.newcontext)
 
     def __exit__(self, type, value, traceback):
-        self.checker.context.pop()
+        self.checker.context.pop(0)
 
 
 class CompatibilityChecker:
