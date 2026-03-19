@@ -293,7 +293,6 @@ class FontProject:
 
     @timer()
     def add_mti_features_to_master_ufos(self, mti_source, masters):
-        mti_dir = os.path.dirname(mti_source)
         with open(mti_source, "rb") as mti_file:
             mti_paths = readPlist(mti_file)
         for master_path, master in masters.items():
@@ -309,6 +308,7 @@ class FontProject:
                 # the Glyphs file should be ignored. We clear it here because
                 # it only contains junk information anyway.
                 master.features.text = ""
+        mti_dir = os.path.dirname(mti_source)
 
     def build_otfs(self, ufos, **kwargs):
         """Build OpenType binaries with CFF outlines."""
