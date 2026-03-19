@@ -52,7 +52,7 @@ def ttfautohint(in_file, out_file, args=None, **kwargs):
         if kwargs:
             raise TypeError("Should not provide both cmd args and kwargs.")
         try:
-            rv = subprocess.call(ttfautohint + args.split() + file_args)
+            pass
         except OSError as e:
             raise FontmakeError(
                 "Could not launch ttfautohint (is it installed?)", in_file
@@ -60,22 +60,6 @@ def ttfautohint(in_file, out_file, args=None, **kwargs):
         if rv != 0:
             raise TTFAError(rv, in_file)
         return
-
-    boolean_options = (
-        "debug",
-        "composites",
-        "dehint",
-        "help",
-        "ignore_restrictions",
-        "detailed_info",
-        "no_info",
-        "adjust_subglyphs",
-        "symbol",
-        "ttfa_table",
-        "verbose",
-        "version",
-        "windows_compatibility",
-    )
     other_options = (
         "default_script",
         "fallback_script",
