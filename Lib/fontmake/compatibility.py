@@ -30,17 +30,30 @@ class CompatibilityChecker:
         )
 
     def check(self):
-        default = self.fonts[self.default_source_idx]
-        skip_export_glyphs = set(default.lib.get("public.skipExportGlyphs", ()))
-        for glyph in default.keys():
-            if glyph in skip_export_glyphs:
-                continue
-            self.current_fonts = [font for font in self.fonts if glyph in font]
-            glyphs = [font[glyph] for font in self.current_fonts]
-            default_is_empty = self.glyph_is_empty(default[glyph])
-            with Context(self, f"glyph {glyph}"):
-                self.check_glyph(glyphs, default_is_empty)
-        return self.okay
+        """TODO: Implement this function"""
+        # Get all glyph names from all fonts
+        all_glyph_names = set()
+        for font in self.fonts:
+            all_glyph_names.update(font.glyphs.keys())
+    
+        # Sort for consistent ordering
+        all_glyph_names = sorted(all_glyph_names)
+    
+        # Store current fonts for ensure_all_same
+        self.current_fonts = self.fonts
+    
+        # Check each glyph
+        for glyph_name in all_glyph_names:
+            glyphs = []
+            for font in self.fonts:
+                glyphs.append(font.glyphs[glyph_name])
+        
+            # Determine if default glyph is empty
+            default_glyph = glyphs[self.default_source_idx]
+            default_is_empty = self.glyph_is_empty(default_glyph)
+        
+            # Check the glyphs
+            self.check_glyph(glyphs, default_is_empty)
 
     def check_glyph(self, glyphs, default_is_empty=False):
         if not default_is_empty:
