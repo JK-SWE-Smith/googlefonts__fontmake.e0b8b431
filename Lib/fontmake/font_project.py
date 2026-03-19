@@ -256,20 +256,6 @@ class FontProject:
         )
 
         masters = {}
-        # multiple sources can have the same font/filename (but different layer),
-        # we want to save a font only once
-        for source in designspace.sources:
-            ufo_path = self._fix_ufo_path(
-                os.path.join(master_dir, source.filename), ufo_structure
-            )
-            source.path = ufo_path
-            # relative 'filename' would be auto-updated upon writing the designspace
-            # but we may not always write one out, thus we keep it up-to-date
-            source.filename = os.path.relpath(ufo_path, designspace_dir)
-            if ufo_path in masters:
-                assert source.font is masters[ufo_path]
-                continue
-            masters[ufo_path] = source.font
 
         if mti_source:
             self.add_mti_features_to_master_ufos(mti_source, masters)
