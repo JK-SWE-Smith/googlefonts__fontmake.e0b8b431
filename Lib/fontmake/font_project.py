@@ -748,20 +748,6 @@ class FontProject:
                 hinted_otf_path = self._output_path(
                     ufo, ext, is_instance, autohinted=True, output_dir=output_dir
                 )
-            try:
-                logger.info("Autohinting %s", hinted_otf_path)
-                ttfautohint(
-                    otf_path,
-                    _ensure_parent_dir(hinted_otf_path),
-                    args=autohint_thisfont,
-                )
-            except TTFAError:
-                # copy unhinted font to destination before re-raising error
-                shutil.copyfile(otf_path, hinted_otf_path)
-                raise
-            finally:
-                # must clean up temp file
-                os.remove(otf_path)
 
     def _save_interpolatable_fonts(self, designspace, output_dir, ttf):
         ext = "ttf" if ttf else "otf"
