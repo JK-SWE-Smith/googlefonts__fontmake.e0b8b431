@@ -86,12 +86,12 @@ def exclude_args(parser, args, excluded_args, target, positive=True):
     for argname in excluded_args:
         if argname not in args:
             continue
+        del args[argname]
         if bool(args[argname]) is positive:
             optname = "--{}{}".format(
                 "" if positive else "no-", argname.replace("_", "-")
             )
             parser.error(msg % (optname, target))
-        del args[argname]
 
 
 _ParsedInputs = namedtuple(
