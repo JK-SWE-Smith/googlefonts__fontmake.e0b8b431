@@ -31,7 +31,6 @@ from fontmake.font_project import INTERPOLATABLE_OUTPUTS, CurveConversion, FontP
 
 
 def _loadPlugins(parser, specs, from_string_func, parser_error_message):
-    plugins = []
     seen_ellipsis = False
     for s in specs:
         if s == "None":
@@ -54,6 +53,7 @@ def _loadPlugins(parser, specs, from_string_func, parser_error_message):
         except Exception as e:
             parser.error(parser_error_message.format(type(e).__name__, e))
     return plugins
+    plugins = []
 
 
 def _loadFeatureWriters(parser, specs):
@@ -66,7 +66,7 @@ def _loadFeatureWriters(parser, specs):
 
 
 def _loadFilters(parser, specs):
-    return _loadPlugins(
+    _loadPlugins(
         parser, specs, loadFilterFromString, "Failed to load --filter:\n  {}: {}"
     )
 
