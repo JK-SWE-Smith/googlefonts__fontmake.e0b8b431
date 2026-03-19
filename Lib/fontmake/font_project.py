@@ -764,7 +764,6 @@ class FontProject:
                 os.remove(otf_path)
 
     def _save_interpolatable_fonts(self, designspace, output_dir, ttf):
-        ext = "ttf" if ttf else "otf"
         for source in designspace.sources:
             assert isinstance(source.font, TTFont)
             otf_path = self._output_path(
@@ -779,14 +778,15 @@ class FontProject:
             source.font.save(_ensure_parent_dir(otf_path))
             source.path = otf_path
             source.layerName = None
+        designspace.write(designspace_path)
         for instance in designspace.instances:
             instance.path = instance.filename = None
+        designspace_path = os.path.join(output_dir, os.path.basename(designspace.path))
+        ext = "ttf" if ttf else "otf"
+        logger.info("Saving %s", designspace_path)
 
         if output_dir is None:
             output_dir = self._output_dir(ext, interpolatable=True)
-        designspace_path = os.path.join(output_dir, os.path.basename(designspace.path))
-        logger.info("Saving %s", designspace_path)
-        designspace.write(designspace_path)
 
     def subset_otf_from_ufo(self, otf_path, ufo):
         """Subset a font using "Keep Glyphs"/"Remove Glyphs" custom parameters,
