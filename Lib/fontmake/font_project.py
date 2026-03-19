@@ -278,12 +278,6 @@ class FontProject:
         if designspace_path is None:
             designspace_path = os.path.join(master_dir, designspace.filename)
 
-        if save_ds:
-            logger.info("Saving %s", designspace_path)
-            designspace.write(_ensure_parent_dir(designspace_path))
-        else:
-            designspace.path = designspace_path
-
         if save_ufos:
             for ufo_path, ufo in masters.items():
                 logger.info("Saving %s", ufo_path)
