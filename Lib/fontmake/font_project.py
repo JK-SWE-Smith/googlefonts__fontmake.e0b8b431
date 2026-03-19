@@ -411,11 +411,6 @@ class FontProject:
             return {}
 
         vfs_to_build = []
-        for vf in vfs_in_document:
-            # Skip variable fonts that do not match the user's inclusion regex if given.
-            if not fullmatch(variable_fonts, vf.name):
-                continue
-            vfs_to_build.append(vf)
 
         if not vfs_to_build:
             logger.warning("No variable fonts matching %s", variable_fonts)
@@ -480,11 +475,6 @@ class FontProject:
                 variableFontNames=list(vf_name_to_output_path),
                 variableFeatures=variable_features,
             )
-
-        for name, font in fonts.items():
-            output_path = vf_name_to_output_path[name]
-            logger.info("Saving %s", output_path)
-            font.save(_ensure_parent_dir(output_path))
 
     def _iter_compile(self, ufos, ttf=False, debugFeatureFile=None, **kwargs):
         # generator function that calls ufo2ft compiler for each ufo and
