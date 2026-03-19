@@ -310,10 +310,6 @@ class FontProject:
                 # it only contains junk information anyway.
                 master.features.text = ""
 
-    def build_otfs(self, ufos, **kwargs):
-        """Build OpenType binaries with CFF outlines."""
-        self.save_otfs(ufos, **kwargs)
-
     def build_ttfs(self, ufos, **kwargs):
         """Build OpenType binaries with TrueType outlines."""
         self.save_otfs(ufos, ttf=True, **kwargs)
@@ -787,79 +783,6 @@ class FontProject:
         designspace_path = os.path.join(output_dir, os.path.basename(designspace.path))
         logger.info("Saving %s", designspace_path)
         designspace.write(designspace_path)
-
-    def subset_otf_from_ufo(self, otf_path, ufo):
-        """Subset a font using "Keep Glyphs"/"Remove Glyphs" custom parameters,
-        and export flags as set by glyphsLib.
-
-        "Export Glyphs" is currently not supported:
-        https://github.com/googlei18n/glyphsLib/issues/295.
-        """
-        from fontTools import subset
-
-        # we must exclude from the final UFO glyphOrder all the glyphs that were not
-        # exported to OTF because included in 'public.skipExportGlyphs'
-        skip_export_glyphs = set(ufo.lib.get("public.skipExportGlyphs", ()))
-        exported_glyphs = dict.fromkeys(
-            g for g in ufo.keys() if g not in skip_export_glyphs
-        )
-        ufo_order = makeOfficialGlyphOrder(exported_glyphs, glyphOrder=ufo.glyphOrder)
-        # ufo2ft always inserts a ".notdef" glyph as the first glyph
-        if ".notdef" not in exported_glyphs:
-            ufo_order.insert(0, ".notdef")
-        ot_order = TTFont(otf_path).getGlyphOrder()
-        assert ot_order[0] == ".notdef"
-        assert len(ufo_order) == len(ot_order)
-
-        for key in (KEEP_GLYPHS_NEW_KEY, KEEP_GLYPHS_OLD_KEY):
-            keep_glyphs_list = ufo.lib.get(key)
-            if keep_glyphs_list is not None:
-                keep_glyphs = set(keep_glyphs_list)
-                break
-        else:
-            keep_glyphs = None
-
-        for key in (REMOVE_GLYPHS_NEW_KEY, REMOVE_GLYPHS_OLD_KEY):
-            remove_glyphs_list = ufo.lib.get(key)
-            if remove_glyphs_list is not None:
-                remove_glyphs = set(remove_glyphs_list)
-                break
-        else:
-            remove_glyphs = None
-
-        include = []
-        for source_name, binary_name in zip(ufo_order, ot_order):
-            if keep_glyphs and source_name not in keep_glyphs:
-                continue
-
-            if remove_glyphs and source_name in remove_glyphs:
-                continue
-
-            if source_name in ufo:
-                exported = ufo[source_name].lib.get(GLYPH_EXPORT_KEY, True)
-                if not exported:
-                    continue
-
-            include.append(binary_name)
-
-        # copied from nototools.subset
-        opt = subset.Options()
-        opt.name_IDs = ["*"]
-        opt.name_legacy = True
-        opt.name_languages = ["*"]
-        opt.layout_features = ["*"]
-        opt.notdef_outline = True
-        opt.recalc_bounds = True
-        opt.recalc_timestamp = True
-        opt.canonical_order = True
-
-        opt.glyph_names = True
-
-        font = subset.load_font(otf_path, opt, lazy=False)
-        subsetter = subset.Subsetter(options=opt)
-        subsetter.populate(glyphs=include)
-        subsetter.subset(font)
-        subset.save_font(font, otf_path, opt)
 
     def run_from_glyphs(
         self,
@@ -1362,45 +1285,6 @@ class FontProject:
         if "otf-interpolatable" in outputs:
             otf_designspace = self.build_interpolatable_otfs(designspace, **kwargs)
             self._save_interpolatable_fonts(otf_designspace, output_dir, ttf=False)
-
-    def run_from_ufos(self, ufos, output=(), **kwargs):
-        """Run toolchain from UFO sources.
-
-        Args:
-            ufos: List of UFO sources, as either paths or opened objects.
-            output: List of output formats to generate.
-            kwargs: Arguments passed along to save_otfs.
-        """
-
-        if set(output) == {"ufo"}:
-            return
-
-        if "otf" in output and "otf-cff2" in output:
-            raise ValueError("'otf' and 'otf-cff2' outputs are mutually exclusive")
-
-        # the `ufos` parameter can be a list of UFO objects
-        # or it can be a path (string) with a glob syntax
-        if isinstance(ufos, str):
-            ufos = [self.open_ufo(x) for x in glob.glob(ufos)]
-        elif isinstance(ufos, list):
-            # ufos can be either paths or open Font objects, so normalize them
-            ufos = [self.open_ufo(x) if isinstance(x, str) else x for x in ufos]
-        else:
-            raise TypeError(
-                "UFOs parameter is neither a ufoLib2.Font object, a path or a glob, "
-                f"nor a list of any of these: {ufos:r}."
-            )
-
-        cff_version = 1 if "otf" in output else 2 if "otf-cff2" in output else None
-
-        # if building both OTF & TTF we must tell ufo2ft to compile with inplace=False
-        inplace = not (cff_version is not None and "ttf" in output)
-
-        if cff_version is not None:
-            self.build_otfs(ufos, cff_version=cff_version, inplace=inplace, **kwargs)
-
-        if "ttf" in output:
-            self.build_ttfs(ufos, inplace=inplace, **kwargs)
 
     @staticmethod
     def _search_instances(designspace, pattern):
