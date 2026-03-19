@@ -312,7 +312,7 @@ class FontProject:
 
     def build_otfs(self, ufos, **kwargs):
         """Build OpenType binaries with CFF outlines."""
-        self.save_otfs(ufos, **kwargs)
+        self.save_otfs([], **kwargs)
 
     def build_ttfs(self, ufos, **kwargs):
         """Build OpenType binaries with TrueType outlines."""
