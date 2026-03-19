@@ -521,247 +521,27 @@ class FontProject:
                 raise FontmakeError("Compiling UFO failed", ufo.path) from e
 
     @timer()
-    def save_otfs(
-        self,
-        ufos,
-        ttf=False,
-        is_instance=False,
-        autohint=None,
-        subset=None,
-        use_production_names=None,
-        subroutinize=None,  # deprecated
-        optimize_cff=CFFOptimization.NONE,
-        cff_round_tolerance=None,
-        remove_overlaps=True,
-        overlaps_backend=None,
-        reverse_direction=True,
-        ttf_curves=CurveConversion.ALL_CUBIC_TO_QUAD,
-        conversion_error=None,
-        feature_writers=None,
-        interpolate_layout_from=None,
-        interpolate_layout_dir=None,
-        output_path=None,
-        output_dir=None,
-        debug_feature_file=None,
-        inplace=True,
-        cff_version=1,
-        subroutinizer=None,
-        flatten_components=False,
-        filters=None,
-        generate_GDEF=True,
-        fea_include_dir=None,
-        auto_use_my_metrics=True,
-        drop_implied_oncurves=False,
-        skip_export_glyphs=None,
-    ):
-        """Build OpenType binaries from UFOs.
-
-        Args:
-            ufos: Font objects to compile.
-            ttf: If True, build fonts with TrueType outlines and .ttf extension.
-            is_instance: If output fonts are instances, for generating paths.
-            autohint (Union[bool, None, str]): Parameters to provide to ttfautohint.
-                If set to None (default), the UFO lib is scanned for autohinting parameters.
-                If nothing is found, the autohinting step is skipped. The lib key is
-                "com.schriftgestaltung.customParameter.InstanceDescriptorAsGSInstance.TTFAutohint options".
-                If set to False, then no autohinting takes place whether or not the
-                source specifies 'TTFAutohint options'. If True, it runs ttfautohint
-                with no additional options.
-            subset: Whether to subset the output according to data in the UFOs.
-                If not provided, also determined by flags in the UFOs.
-            use_production_names: Whether to use production glyph names in the
-                output. If not provided, determined by flags in the UFOs.
-            subroutinize: If True, subroutinize CFF outlines in output.
-            cff_round_tolerance (float): controls the rounding of point
-                coordinates in CFF table. It is defined as the maximum absolute
-                difference between the original float and the rounded integer
-                value. By default, all floats are rounded to integer (tolerance
-                0.5); a value of 0 completely disables rounding; values in
-                between only round floats which are close to their integral
-                part within the tolerated range. Ignored if ttf=True.
-            remove_overlaps: If True, remove overlaps in glyph shapes.
-            overlaps_backend: name of the library to remove overlaps. Can be
-                either "booleanOperations" (default) or "pathops".
-            reverse_direction: If True, reverse contour directions when
-                compiling TrueType outlines.
-            ttf_curves: Choose between "cu2qu" (default), "mixed", "keep-quad" or
-                "keep-cubic". NOTE: cubics in TTF use glyf v1 which is still draft!
-            conversion_error: Error to allow when converting cubic CFF contours
-                to quadratic TrueType contours.
-            feature_writers: list of ufo2ft-compatible feature writer classes
-                or pre-initialized objects that are passed on to ufo2ft
-                feature compiler to generate automatic feature code. The
-                default value (None) means that ufo2ft will use its built-in
-                default feature writers (for kern, mark, mkmk, etc.). An empty
-                list ([]) will skip any automatic feature generation.
-            interpolate_layout_from: A DesignSpaceDocument object to give varLib
-                for interpolating layout tables to use in output.
-            interpolate_layout_dir: Directory containing the compiled master
-                fonts to use for interpolating binary layout tables.
-            output_path: output font file path. Only works when the input
-                'ufos' list contains a single font.
-            output_dir: directory where to save output files. Mutually
-                exclusive with 'output_path' argument.
-            flatten_components: If True, flatten nested components to a single
-                level.
-            filters: list of ufo2ft-compatible filter classes or
-                pre-initialized objects that are passed on to ufo2ft
-                pre-processor to modify the glyph set. The filters are either
-                pre-filters or post-filters, called before or after the default
-                filters. The default filters are format specific and some can
-                be disabled with other arguments.
-            auto_use_my_metrics: whether to automatically set USE_MY_METRICS glyf
-                component flags (0x0200). Not needed unless the font has hinted metrics.
-            drop_implied_oncurves: drop on-curve points that can be implied when exactly
-                in the middle of two off-curve points (TrueType only; default: False).
-        """  # noqa: B950
-        assert not (output_path and output_dir), "mutually exclusive args"
-
-        if output_path is not None and len(ufos) > 1:
-            raise ValueError("output_path requires a single input")
-
-        ttf_curves = CurveConversion(ttf_curves)
-
-        if subroutinize is not None:
-            import warnings
-
-            warnings.warn(
-                "the 'subroutinize' argument is deprecated, use 'optimize_cff'",
-                UserWarning,
-                stacklevel=2,
-            )
-            if subroutinize:
-                optimize_cff = CFFOptimization.SUBROUTINIZE
-            else:
-                # for b/w compatibility, we still run the charstring specializer
-                # even when --no-subroutinize is used. Use the new --optimize-cff
-                # option to disable both specilization and subroutinization
-                optimize_cff = CFFOptimization.SPECIALIZE
-
-        ext = "ttf" if ttf else "otf"
-
-        if interpolate_layout_from is not None:
-            if interpolate_layout_dir is None:
-                interpolate_layout_dir = self._output_dir(ext, is_instance=False)
-            finder = partial(_varLib_finder, directory=interpolate_layout_dir, ext=ext)
-            # no need to generate automatic features in ufo2ft, since here we
-            # are interpolating precompiled GPOS table with fontTools.varLib.
-            # An empty 'featureWriters' list tells ufo2ft to not generate any
-            # automatic features.
-            # TODO: Add an argument to ufo2ft.compileOTF/compileTTF to
-            # completely skip compiling features into OTL tables
-            feature_writers = []
-
-        fonts = self._iter_compile(
-            ufos,
-            ttf,
-            removeOverlaps=remove_overlaps,
-            overlapsBackend=overlaps_backend,
-            optimizeCFF=optimize_cff,
-            roundTolerance=cff_round_tolerance,
-            useProductionNames=use_production_names,
-            reverseDirection=reverse_direction,
-            convertCubics=ttf_curves.convertCubics,
-            allQuadratic=ttf_curves.allQuadratic,
-            cubicConversionError=conversion_error,
-            featureWriters=feature_writers,
-            debugFeatureFile=debug_feature_file,
-            feaIncludeDir=fea_include_dir,
-            cffVersion=cff_version,
-            subroutinizer=subroutinizer,
-            flattenComponents=flatten_components,
-            filters=filters,
-            autoUseMyMetrics=auto_use_my_metrics,
-            dropImpliedOnCurves=drop_implied_oncurves,
-            skipExportGlyphs=skip_export_glyphs,
-            inplace=True,  # avoid extra copy
-        )
-
-        if interpolate_layout_from is not None:
-            master_locations = self._designspace_full_source_locations(
-                interpolate_layout_from
-            )
-        for font, ufo in zip(fonts, ufos):
-            if (
-                interpolate_layout_from is not None
-                and INSTANCE_LOCATION_KEY in ufo.tempLib
+    def _iter_compile(self, ufos, ttf=False, debugFeatureFile=None, **kwargs):
+        # generator function that calls ufo2ft compiler for each ufo and
+        # yields ttFont instances
+        options = dict(kwargs)
+        if ttf:
+            for key in ("optimizeCFF", "roundTolerance", "subroutinizer", "cffVersion"):
+                options.pop(key, None)
+            compile_func, fmt = ufo2ft.compileTTF, "TTF"
+        else:
+            for key in (
+                "convertCubics",
+                "cubicConversionError",
+                "allQuadratic",
+                "reverseDirection",
+                "flattenComponents",
+                "autoUseMyMetrics",
+                "dropImpliedOnCurves",
             ):
-                loc = ufo.tempLib[INSTANCE_LOCATION_KEY]
-                gpos_src = interpolate_layout(
-                    interpolate_layout_from, loc, finder, mapped=True
-                )
-                font["GPOS"] = gpos_src["GPOS"]
-                gsub_src = TTFont(finder(self._closest_location(master_locations, loc)))
-                if "GDEF" in gsub_src:
-                    font["GDEF"] = gsub_src["GDEF"]
-                if "GSUB" in gsub_src:
-                    font["GSUB"] = gsub_src["GSUB"]
-
-            # Decide on autohinting and its parameters
-            autohint_thisfont = (
-                (
-                    None
-                    if autohint is False
-                    else (
-                        ""  # use default options if autohint=True
-                        if autohint is True
-                        else (
-                            autohint
-                            if autohint is not None
-                            else ufo.lib.get(AUTOHINTING_PARAMETERS)
-                        )
-                    )
-                )
-                if ttf
-                else None
-            )
-
-            if autohint_thisfont is not None:
-                # if we are autohinting, we save the unhinted font to a
-                # temporary path, and the hinted one to the final destination
-                fd, otf_path = tempfile.mkstemp("." + ext)
-                os.close(fd)
-            elif output_path is None:
-                otf_path = self._output_path(
-                    ufo, ext, is_instance, output_dir=output_dir
-                )
-            else:
-                otf_path = output_path
-
-            logger.info("Saving %s", otf_path)
-            font.save(_ensure_parent_dir(otf_path))
-
-            # 'subset' is an Optional[bool], can be None, True or False.
-            # When False, we never subset; when True, we always do; when
-            # None (default), we check the presence of custom parameters
-            if subset is False:
-                pass
-            elif subset is True or needs_subsetting(ufo):
-                self.subset_otf_from_ufo(otf_path, ufo)
-
-            if autohint_thisfont is None:
-                continue
-
-            if output_path is not None:
-                hinted_otf_path = output_path
-            else:
-                hinted_otf_path = self._output_path(
-                    ufo, ext, is_instance, autohinted=True, output_dir=output_dir
-                )
-            try:
-                logger.info("Autohinting %s", hinted_otf_path)
-                ttfautohint(
-                    otf_path,
-                    _ensure_parent_dir(hinted_otf_path),
-                    args=autohint_thisfont,
-                )
-            except TTFAError:
-                # copy unhinted font to destination before re-raising error
-                shutil.copyfile(otf_path, hinted_otf_path)
-                raise
-            finally:
-                # must clean up temp file
-                os.remove(otf_path)
+                options.pop(key, None)
+            compile_func, fmt = ufo2ft.compileOTF, "OTF"
+        ...
 
     def _save_interpolatable_fonts(self, designspace, output_dir, ttf):
         ext = "ttf" if ttf else "otf"
