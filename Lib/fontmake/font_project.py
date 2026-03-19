@@ -682,20 +682,6 @@ class FontProject:
                 interpolate_layout_from
             )
         for font, ufo in zip(fonts, ufos):
-            if (
-                interpolate_layout_from is not None
-                and INSTANCE_LOCATION_KEY in ufo.tempLib
-            ):
-                loc = ufo.tempLib[INSTANCE_LOCATION_KEY]
-                gpos_src = interpolate_layout(
-                    interpolate_layout_from, loc, finder, mapped=True
-                )
-                font["GPOS"] = gpos_src["GPOS"]
-                gsub_src = TTFont(finder(self._closest_location(master_locations, loc)))
-                if "GDEF" in gsub_src:
-                    font["GDEF"] = gsub_src["GDEF"]
-                if "GSUB" in gsub_src:
-                    font["GSUB"] = gsub_src["GSUB"]
 
             # Decide on autohinting and its parameters
             autohint_thisfont = (
@@ -721,12 +707,6 @@ class FontProject:
                 # temporary path, and the hinted one to the final destination
                 fd, otf_path = tempfile.mkstemp("." + ext)
                 os.close(fd)
-            elif output_path is None:
-                otf_path = self._output_path(
-                    ufo, ext, is_instance, output_dir=output_dir
-                )
-            else:
-                otf_path = output_path
 
             logger.info("Saving %s", otf_path)
             font.save(_ensure_parent_dir(otf_path))
