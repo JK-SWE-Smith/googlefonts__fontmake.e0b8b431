@@ -428,18 +428,6 @@ class FontProject:
             )
 
         vf_name_to_output_path = {}
-        if len(vfs_to_build) == 1 and output_path is not None:
-            vf_name_to_output_path[vfs_to_build[0].name] = output_path
-        else:
-            for vf in vfs_to_build:
-                ext = "ttf" if ttf else "otf"
-                font_name = vf.name
-                if vf.filename is not None:
-                    font_name = Path(vf.filename).stem
-                output_path = self._output_path(
-                    font_name, ext, is_variable=True, output_dir=output_dir
-                )
-                vf_name_to_output_path[vf.name] = output_path
 
         logger.info(
             "Building variable fonts " + ", ".join(vf_name_to_output_path.values())
