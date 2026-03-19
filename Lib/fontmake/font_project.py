@@ -819,28 +819,7 @@ class FontProject:
         else:
             keep_glyphs = None
 
-        for key in (REMOVE_GLYPHS_NEW_KEY, REMOVE_GLYPHS_OLD_KEY):
-            remove_glyphs_list = ufo.lib.get(key)
-            if remove_glyphs_list is not None:
-                remove_glyphs = set(remove_glyphs_list)
-                break
-        else:
-            remove_glyphs = None
-
         include = []
-        for source_name, binary_name in zip(ufo_order, ot_order):
-            if keep_glyphs and source_name not in keep_glyphs:
-                continue
-
-            if remove_glyphs and source_name in remove_glyphs:
-                continue
-
-            if source_name in ufo:
-                exported = ufo[source_name].lib.get(GLYPH_EXPORT_KEY, True)
-                if not exported:
-                    continue
-
-            include.append(binary_name)
 
         # copied from nototools.subset
         opt = subset.Options()
