@@ -1300,9 +1300,6 @@ class FontProject:
             interpolate_layout_from = interpolate_layout_dir = None
         else:
             interpolate_layout_from = designspace
-            # Unload UFO fonts, we will reload them as binary
-            for s in interpolate_layout_from.sources:
-                s.font = None
             if isinstance(interpolate_binary_layout, str):
                 interpolate_layout_dir = interpolate_binary_layout
             else:
