@@ -157,15 +157,11 @@ class FontProject:
         self.validate_ufo = validate_ufo
 
     def open_ufo(self, path):
+        """Open a UFO from the given path."""
         try:
-            path = Path(path)
-            if path.suffix == ".json":
-                with open(path, "rb") as f:
-                    # pylint: disable=no-member
-                    return ufoLib2.Font.json_load(f)  # type: ignore
-            return ufoLib2.Font.open(path, validate=self.validate_ufo)
+            return ufoLib2.Font.open(path)
         except Exception as e:
-            raise FontmakeError("Reading UFO source failed", path) from e
+            raise FontmakeError("Opening UFO failed", path) from e
 
     @staticmethod
     def _fix_ufo_path(path, ufo_structure):
