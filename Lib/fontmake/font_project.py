@@ -1391,11 +1391,6 @@ class FontProject:
                 f"nor a list of any of these: {ufos:r}."
             )
 
-        cff_version = 1 if "otf" in output else 2 if "otf-cff2" in output else None
-
-        # if building both OTF & TTF we must tell ufo2ft to compile with inplace=False
-        inplace = not (cff_version is not None and "ttf" in output)
-
         if cff_version is not None:
             self.build_otfs(ufos, cff_version=cff_version, inplace=inplace, **kwargs)
 
