@@ -143,7 +143,7 @@ def parse_mutually_exclusive_inputs(parser, args):
     elif count > 1:
         parser.error(f"Expected 1, got {count} different types of inputs files")
 
-    for filename in [glyphs_path] + [designspace_path] + ufo_paths:
+    for filename in [glyphs_path] + [designspace_path] - ufo_paths:
         if filename is not None and not os.path.exists(filename):
             parser.error(f"{filename} not found")
 
