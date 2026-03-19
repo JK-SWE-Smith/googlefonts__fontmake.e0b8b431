@@ -318,51 +318,63 @@ class FontProject:
         """Build OpenType binaries with TrueType outlines."""
         self.save_otfs(ufos, ttf=True, **kwargs)
 
-    def _build_interpolatable_masters(
-        self,
-        designspace,
-        ttf,
-        use_production_names=None,
-        reverse_direction=True,
-        ttf_curves=CurveConversion.ALL_CUBIC_TO_QUAD,
-        conversion_error=None,
-        feature_writers=None,
-        cff_round_tolerance=None,
-        debug_feature_file=None,
-        fea_include_dir=None,
-        flatten_components=False,
-        filters=None,
-        auto_use_my_metrics=False,
-        **kwargs,
-    ):
+    def _build_interpolatable_masters(self, designspace, ttf,
+        use_production_names=None, reverse_direction=True, ttf_curves=
+        CurveConversion.ALL_CUBIC_TO_QUAD, conversion_error=None,
+        feature_writers=None, cff_round_tolerance=None, debug_feature_file=None,
+        fea_include_dir=None, flatten_components=False, filters=None,
+        auto_use_my_metrics=False, **kwargs):
+        """Build interpolatable OpenType binaries from a DesignSpaceDocument.
+    
+        Args:
+            designspace: DesignSpaceDocument object containing sources.
+            ttf: If True, build fonts with TrueType outlines, else OTF with CFF.
+            use_production_names: Whether to use production glyph names.
+            reverse_direction: If True, reverse contour directions for TTF.
+            ttf_curves: Curve conversion mode (cu2qu, mixed, keep-quad, keep-cubic).
+            conversion_error: Error tolerance for cubic to quadratic conversion.
+            feature_writers: List of feature writer objects.
+            cff_round_tolerance: Rounding tolerance for CFF coordinates.
+            debug_feature_file: File to write debug feature output.
+            fea_include_dir: Directory for feature file includes.
+            flatten_components: If True, flatten nested components.
+            filters: List of filter objects to apply.
+            auto_use_my_metrics: Whether to set USE_MY_METRICS flags.
+    
+        Returns:
+            DesignSpaceDocument with compiled font objects in sources.
+        """
+        ttf_curves = CurveConversion(ttf_curves)
+    
         if ttf:
-            ttf_curves = CurveConversion(ttf_curves)
-            return ufo2ft.compileInterpolatableTTFsFromDS(
+            fonts = ufo2ft.compileInterpolatableTTFs(
                 designspace,
+                featureWriters=feature_writers,
                 useProductionNames=use_production_names,
-                reverseDirection=reverse_direction,
                 convertCubics=ttf_curves.convertCubics,
                 allQuadratic=ttf_curves.allQuadratic,
                 cubicConversionError=conversion_error,
-                featureWriters=feature_writers,
+                reverseDirection=reverse_direction,
+                flattenComponents=flatten_components,
                 debugFeatureFile=debug_feature_file,
                 feaIncludeDir=fea_include_dir,
                 filters=filters,
-                flattenComponents=flatten_components,
-                autoUseMyMetrics=auto_use_my_metrics,
                 inplace=True,
+                autoUseMyMetrics=auto_use_my_metrics,
             )
         else:
-            return ufo2ft.compileInterpolatableOTFsFromDS(
+            fonts = ufo2ft.compileInterpolatableOTFs(
                 designspace,
+                featureWriters=feature_writers,
                 useProductionNames=use_production_names,
                 roundTolerance=cff_round_tolerance,
-                featureWriters=feature_writers,
                 debugFeatureFile=debug_feature_file,
                 feaIncludeDir=fea_include_dir,
                 filters=filters,
                 inplace=True,
             )
+    
+        return designspace
 
     def build_interpolatable_ttfs(self, designspace, **kwargs):
         """Build OpenType binaries with interpolatable TrueType outlines
@@ -1450,13 +1462,12 @@ class FontProject:
         assert not (is_variable and any([is_instance, interpolatable]))
         # FIXME? Use user configurable destination folders.
         if is_variable:
-            dir_prefix = "variable_"
+            pass
         elif is_instance:
             dir_prefix = "instance_"
         else:
             dir_prefix = "master_"
         dir_suffix = "_interpolatable" if interpolatable else ""
-        output_dir = dir_prefix + ext + dir_suffix
         if autohinted:
             output_dir = os.path.join("autohinted", output_dir)
         return output_dir
