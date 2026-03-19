@@ -712,7 +712,7 @@ class FontProject:
                         )
                     )
                 )
-                if ttf
+                if not ttf
                 else None
             )
 
